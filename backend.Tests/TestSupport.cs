@@ -94,6 +94,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private readonly string _connectionString =
         $"Server=(localdb)\\MSSQLLocalDB;Database=ReunioTests_{Guid.NewGuid():N};Trusted_Connection=True;TrustServerCertificate=True";
 
+    /// <summary>For tests that build their own container or host on top of this database.</summary>
+    public string ConnectionString => _connectionString;
+
     public ReunioDbContext NewContext() => NewContext([]);
 
     /// <summary>A context with EF interceptors, e.g. to run code in the middle of a SaveChanges.</summary>
@@ -115,6 +118,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await using var db = NewContext();
         await db.Database.EnsureDeletedAsync();
     }
+}
+
+/// <summary>A host environment with a name and a content root, for code that only asks which environment it runs in.</summary>
+public sealed class TestEnvironment(string environmentName, string contentRootPath) : Microsoft.Extensions.Hosting.IHostEnvironment
+{
+    public string EnvironmentName { get; set; } = environmentName;
+    public string ApplicationName { get; set; } = "Reunio.Api.Tests";
+    public string ContentRootPath { get; set; } = contentRootPath;
+    public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
+        new Microsoft.Extensions.FileProviders.NullFileProvider();
 }
 
 public static class TestFiles

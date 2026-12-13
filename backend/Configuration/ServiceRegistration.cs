@@ -36,10 +36,13 @@ public static class ServiceRegistration
         // ---------- Application services ----------
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IPostPublishingService, PostPublishingService>();
+        services.AddScoped<IOrganizationService, OrganizationService>();
+        // Needs IAIClient and IBlobStorageService, which AddReunioIntegrations provides (like PostPublishingService).
+        services.AddScoped<IPostAnalysisService, PostAnalysisService>();
         services.AddScoped<PostMapper>();
 
-        // NOT registered yet (no implementation): IPostService, IPostAnalysisService (PostAnalysisService exists but
-        // needs IOrganizationService), ICommentService, INotificationService, IOrganizationService, IMapService, IUserService.
+        // NOT registered yet (no implementation): IPostService, ICommentService, INotificationService, IMapService,
+        // IUserService.
 
         return services;
     }

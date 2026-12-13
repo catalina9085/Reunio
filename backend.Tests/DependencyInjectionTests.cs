@@ -96,6 +96,8 @@ public sealed class DependencyInjectionTests : IDisposable
 
         Assert.IsType<CurrentUserService>(services.GetRequiredService<ICurrentUserService>());
         Assert.IsType<PostPublishingService>(services.GetRequiredService<IPostPublishingService>());
+        Assert.IsType<OrganizationService>(services.GetRequiredService<IOrganizationService>());
+        Assert.IsType<PostAnalysisService>(services.GetRequiredService<IPostAnalysisService>());
         Assert.NotNull(services.GetRequiredService<PostMapper>());
         Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
         Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
@@ -239,11 +241,53 @@ public sealed class DependencyInjectionTests : IDisposable
 
         var gaps = StartupValidation.FindControllerDependencyGaps(app.Services);
 
-        Assert.NotEmpty(gaps); // M1 leaves most controllers without their services
+        Assert.NotEmpty(gaps); // some controllers still wait for services of later milestones
         Assert.All(gaps, gap => Assert.Contains(gap.Dependency, StartupValidation.PendingServices));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICurrentUserService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostPublishingService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostAnalysisService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IOrganizationService));
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
+    }
+
+    [Fact]
+    public void The_organization_and_analysis_services_are_no_longer_pending()
+    {
+        Assert.DoesNotContain(typeof(IOrganizationService), StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(IPostAnalysisService), StartupValidation.PendingServices);
+
+        // What is still missing, exactly: the services that have no implementation yet.
+        Assert.Equivalent(
+            new[] { typeof(IPostService), typeof(ICommentService), typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
+            StartupValidation.PendingServices);
+    }
+
+    [Fact]
+    public async Task The_organizations_controller_has_everything_it_needs_and_the_posts_controller_only_misses_the_post_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        var gaps = StartupValidation.FindControllerDependencyGaps(app.Services);
+
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.OrganizationsController));
+        // POST /api/posts/analyze lives in PostsController, whose constructor also takes IPostService (a later milestone):
+        // the analyze endpoint cannot be activated over HTTP in the real application until that exists.
+        var posts = Assert.Single(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
+        Assert.Equal(typeof(IPostService), posts.Dependency);
+    }
+
+    [Fact]
+    public void Production_like_containers_still_need_their_own_ai_and_storage_for_the_analysis_service()
+    {
+        // PostAnalysisService needs IAIClient and IBlobStorageService: the application services alone must not start
+        // without them, and must not smuggle in the development fakes.
+        var builder = NewBuilder(Environments.Production);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+        builder.Services.AddSingleton<IBlobStorageService>(new FakeBlobStorage()); // storage only, no AI
+
+        var failure = Assert.ThrowsAny<Exception>(() => builder.Build());
+
+        Assert.Contains("IAIClient", failure.ToString());
     }
 
     [Fact]

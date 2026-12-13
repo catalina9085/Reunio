@@ -20,10 +20,8 @@ public static class StartupValidation
     public static IReadOnlySet<Type> PendingServices { get; } = new HashSet<Type>
     {
         typeof(IPostService),
-        typeof(IPostAnalysisService),
         typeof(ICommentService),
         typeof(INotificationService),
-        typeof(IOrganizationService),
         typeof(IMapService),
         typeof(IUserService),
     };

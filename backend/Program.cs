@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Reunio.Api.Common;
 using Reunio.Api.Configuration;
 using Reunio.Api.Data;
+using Reunio.Api.Data.Seeding;
 using Reunio.Api.Integrations.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -63,7 +64,8 @@ builder.Services.AddCors(options =>
 
 // ---------- Application services, options, Data Protection (analysis tickets), Blob Storage and AI ----------
 // See ServiceRegistration. Services without an implementation yet (IPostService, ICommentService, ...) are listed
-// in StartupValidation.PendingServices, and their controllers fail per request until they are written.
+// in StartupValidation.PendingServices, and their controllers fail per request until they are written
+// (PostsController also needs IPostService, so POST /api/posts/analyze answers only once that exists).
 // Blob Storage / AI: Development uses the local file storage and the fake AI; any other environment refuses to
 // start until the Azure implementations are registered (the fakes are never used silently).
 builder.Services.AddReunioApplicationServices(builder.Configuration);
@@ -72,6 +74,9 @@ builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environmen
 var app = builder.Build();
 
 app.Services.ValidateControllerDependencies(app.Logger);
+
+// Development only (a no-op in any other environment): sample organizations, inserted once, never duplicated.
+await DevelopmentDataSeeder.SeedAsync(app.Services, app.Environment, app.Logger);
 
 if (app.Services.GetService<LocalFileBlobStorage>() is not null)
 {
