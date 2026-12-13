@@ -1,0 +1,269 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Reunio.Api.Configuration;
+using Reunio.Api.Data;
+using Reunio.Api.Integrations.AI;
+using Reunio.Api.Integrations.Storage;
+using Reunio.Api.Services;
+using Reunio.Api.Services.Analysis;
+using Reunio.Api.Services.Interfaces;
+using Reunio.Api.Services.Mapping;
+using DevelopmentAI = Reunio.Api.Integrations.AI.FakeAIClient;
+
+namespace Reunio.Api.Tests;
+
+/// <summary>
+/// The application's container, built the way Program.cs builds it (same registration methods, same strict
+/// provider options). Nothing here connects to a database or to Azure: the DbContext is registered but never opened.
+/// </summary>
+public sealed class DependencyInjectionTests : IDisposable
+{
+    private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "reunio-di-tests-" + Guid.NewGuid().ToString("N"));
+
+    public DependencyInjectionTests() => Directory.CreateDirectory(_contentRoot);
+
+    public void Dispose() => Directory.Delete(_contentRoot, recursive: true);
+
+    private WebApplicationBuilder NewBuilder(string environment)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = environment,
+            ContentRootPath = _contentRoot,
+        });
+
+        builder.Host.UseStrictDependencyInjection();
+        builder.Services.AddControllers().AddApplicationPart(typeof(ReunioDbContext).Assembly);
+        builder.Services.AddDbContext<ReunioDbContext>(options =>
+            options.UseSqlServer("Server=(localdb)\\MSSQLLocalDB;Database=ReunioDiTests_NeverOpened;Trusted_Connection=True"));
+        return builder;
+    }
+
+    /// <summary>Program.cs' registrations for the environment.</summary>
+    private WebApplication BuildApp(string environment, Action<IServiceCollection>? change = null)
+    {
+        var builder = NewBuilder(environment);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        change?.Invoke(builder.Services);
+        return builder.Build();
+    }
+
+    // ---------- Development ----------
+
+    [Fact]
+    public async Task The_application_provider_builds_in_development_with_strict_validation()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        Assert.NotNull(app.Services);
+    }
+
+    [Fact]
+    public async Task Development_uses_the_local_storage_and_the_fake_ai()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        var blobs = app.Services.GetRequiredService<IBlobStorageService>();
+        var ai = app.Services.GetRequiredService<IAIClient>();
+
+        Assert.IsType<LocalFileBlobStorage>(blobs);
+        Assert.Same(blobs, app.Services.GetRequiredService<LocalFileBlobStorage>()); // one instance, two ways to ask
+        Assert.IsType<DevelopmentAI>(ai);
+    }
+
+    [Fact]
+    public async Task The_local_storage_root_is_resolved_against_the_content_root()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        var root = app.Services.GetRequiredService<IOptions<LocalStorageOptions>>().Value.RootPath;
+
+        Assert.Equal(Path.Combine(_contentRoot, "App_Data", "blobs"), root); // backend/App_Data/blobs, which is git-ignored
+    }
+
+    [Fact]
+    public async Task Every_registered_application_service_can_be_resolved()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+        var services = scope.ServiceProvider;
+
+        Assert.IsType<CurrentUserService>(services.GetRequiredService<ICurrentUserService>());
+        Assert.IsType<PostPublishingService>(services.GetRequiredService<IPostPublishingService>());
+        Assert.NotNull(services.GetRequiredService<PostMapper>());
+        Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
+        Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
+        Assert.NotNull(services.GetRequiredService<IHttpContextAccessor>());
+        Assert.NotNull(services.GetRequiredService<IOptions<MatchingOptions>>().Value);
+        Assert.NotNull(services.GetRequiredService<IOptions<StorageOptions>>().Value);
+        Assert.NotNull(services.GetRequiredService<IOptions<FakeAIOptions>>().Value);
+    }
+
+    [Fact]
+    public async Task The_ticket_service_and_the_blob_storage_are_shared_and_the_user_services_are_per_request()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        using var first = app.Services.CreateScope();
+        using var second = app.Services.CreateScope();
+
+        Assert.Same(first.ServiceProvider.GetRequiredService<IAnalysisTicketService>(),
+            second.ServiceProvider.GetRequiredService<IAnalysisTicketService>());
+        Assert.Same(first.ServiceProvider.GetRequiredService<IBlobStorageService>(),
+            second.ServiceProvider.GetRequiredService<IBlobStorageService>());
+        Assert.NotSame(first.ServiceProvider.GetRequiredService<ICurrentUserService>(),
+            second.ServiceProvider.GetRequiredService<ICurrentUserService>());
+    }
+
+    [Fact]
+    public async Task Scoped_services_cannot_be_resolved_from_the_root_provider()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<ICurrentUserService>());
+    }
+
+    // ---------- Production and other environments ----------
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Testing")]
+    [InlineData("")]
+    public void Other_environments_refuse_to_register_the_fakes(string environment)
+    {
+        var services = new ServiceCollection();
+        var host = new TestHostEnvironment { EnvironmentName = environment, ContentRootPath = _contentRoot };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => services.AddReunioIntegrations(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), host));
+
+        Assert.Contains("Development-only", exception.Message);
+        Assert.Empty(services); // not even partially registered
+    }
+
+    [Fact]
+    public void Production_startup_fails_instead_of_silently_using_the_fakes()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => BuildApp(Environments.Production));
+
+        Assert.Contains("Production", exception.Message);
+        Assert.Contains("Azure", exception.Message);
+    }
+
+    [Fact]
+    public void The_application_services_alone_register_no_blob_storage_and_no_ai()
+    {
+        var builder = NewBuilder(Environments.Production);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        Assert.DoesNotContain(builder.Services, d => d.ServiceType == typeof(IBlobStorageService));
+        Assert.DoesNotContain(builder.Services, d => d.ServiceType == typeof(IAIClient));
+        Assert.DoesNotContain(builder.Services, d => d.ImplementationType == typeof(LocalFileBlobStorage));
+        Assert.DoesNotContain(builder.Services, d => d.ImplementationType == typeof(DevelopmentAI));
+
+        // And a container without them does not start: PostPublishingService needs the storage.
+        var failure = Assert.ThrowsAny<Exception>(() => builder.Build());
+        Assert.Contains("IBlobStorageService", failure.ToString());
+    }
+
+    [Fact]
+    public async Task A_production_like_container_accepts_its_own_replacements_without_touching_the_services()
+    {
+        // What the tests (and later the Azure registrations) do: the real application services + other integrations.
+        var blobs = new FakeBlobStorage();
+        var ai = new FakeAIClient(); // the test double of TestSupport, not the development fake
+        var builder = NewBuilder(Environments.Production);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+        builder.Services.AddSingleton<IBlobStorageService>(blobs);
+        builder.Services.AddSingleton<IAIClient>(ai);
+
+        await using var app = builder.Build();
+        using var scope = app.Services.CreateScope();
+
+        Assert.IsType<PostPublishingService>(scope.ServiceProvider.GetRequiredService<IPostPublishingService>());
+        Assert.Same(blobs, app.Services.GetRequiredService<IBlobStorageService>());
+        Assert.Same(ai, app.Services.GetRequiredService<IAIClient>());
+        Assert.DoesNotContain(builder.Services, d => d.ImplementationType == typeof(LocalFileBlobStorage));
+    }
+
+    [Fact]
+    public void A_registered_service_with_a_missing_dependency_stops_the_application_from_building()
+    {
+        var failure = Assert.ThrowsAny<Exception>(() => BuildApp(Environments.Development,
+            services => services.AddScoped<NeedsSomethingNobodyRegistered>()));
+
+        Assert.Contains(nameof(NeedsSomethingNobodyRegistered), failure.ToString());
+    }
+
+    [Fact]
+    public void A_singleton_that_captures_a_scoped_service_stops_the_application_from_building()
+    {
+        var failure = Assert.ThrowsAny<Exception>(() => BuildApp(Environments.Development,
+            services => services.AddSingleton<SingletonCapturingScoped>()));
+
+        Assert.Contains(nameof(SingletonCapturingScoped), failure.ToString());
+    }
+
+    private sealed class NeedsSomethingNobodyRegistered(IDisposable missing)
+    {
+        public IDisposable Missing { get; } = missing;
+    }
+
+    private sealed class SingletonCapturingScoped(ICurrentUserService scoped)
+    {
+        public ICurrentUserService Scoped { get; } = scoped;
+    }
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = string.Empty;
+        public string ApplicationName { get; set; } = "Reunio.Api.Tests";
+        public string ContentRootPath { get; set; } = string.Empty;
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
+            new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    // ---------- Controllers ----------
+
+    [Fact]
+    public async Task Controllers_only_wait_for_services_that_are_listed_as_pending()
+    {
+        await using var app = BuildApp(Environments.Development);
+
+        var gaps = StartupValidation.FindControllerDependencyGaps(app.Services);
+
+        Assert.NotEmpty(gaps); // M1 leaves most controllers without their services
+        Assert.All(gaps, gap => Assert.Contains(gap.Dependency, StartupValidation.PendingServices));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICurrentUserService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostPublishingService));
+        app.Services.ValidateControllerDependencies(app.Logger); // must not throw
+    }
+
+    [Fact]
+    public async Task A_pending_entry_that_has_been_registered_since_must_be_removed_from_the_list()
+    {
+        await using var app = BuildApp(Environments.Development);
+        var isService = app.Services.GetRequiredService<IServiceProviderIsService>();
+
+        Assert.All(StartupValidation.PendingServices, pending =>
+            Assert.False(isService.IsService(pending), $"{pending.Name} is registered: delete it from StartupValidation.PendingServices."));
+    }
+
+    [Fact]
+    public async Task A_controller_dependency_that_is_neither_registered_nor_pending_stops_startup()
+    {
+        await using var app = BuildApp(Environments.Development, services => services.RemoveAll<ICurrentUserService>());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => app.Services.ValidateControllerDependencies(app.Logger));
+
+        Assert.Contains("PostsController", failure.Message);
+        Assert.Contains(nameof(ICurrentUserService), failure.Message);
+    }
+}

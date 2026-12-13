@@ -6,9 +6,12 @@ using Microsoft.EntityFrameworkCore;
 using Reunio.Api.Common;
 using Reunio.Api.Configuration;
 using Reunio.Api.Data;
-using Reunio.Api.Services.Analysis;
+using Reunio.Api.Integrations.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Missing or mis-scoped dependencies fail at startup (in every environment), not on the first request.
+builder.Host.UseStrictDependencyInjection();
 
 // ---------- Database (Azure SQL) ----------
 builder.Services.AddDbContext<ReunioDbContext>(options =>
@@ -36,10 +39,6 @@ builder.Services.AddAuthorization(options =>
         .Build();
 });
 
-// ---------- Options ----------
-builder.Services.Configure<MatchingOptions>(builder.Configuration.GetSection(MatchingOptions.SectionName));
-builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
-
 // ---------- API ----------
 builder.Services
     .AddControllers()
@@ -52,7 +51,6 @@ builder.Services
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddCors(options =>
 {
@@ -63,30 +61,22 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod());
 });
 
-// ---------- Analysis tickets ----------
-// The ticket carries the temporary AI analysis between "analyze" and "publish"; nothing is stored in SQL.
-// DEPLOYMENT: the Data Protection key ring must be shared by all instances and survive restarts
-// (e.g. persisted to Blob Storage), otherwise tickets issued before a restart or on another instance are rejected.
-builder.Services.AddDataProtection().SetApplicationName("Reunio.Api");
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IAnalysisTicketService, AnalysisTicketService>();
-
-// ---------- Services ----------
-// TODO: register the implementations as they are written, e.g.
-//   builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-//   builder.Services.AddScoped<IPostService, PostService>();
-//   builder.Services.AddScoped<IPostAnalysisService, PostAnalysisService>();
-//   builder.Services.AddScoped<IPostPublishingService, PostPublishingService>();
-//   builder.Services.AddScoped<ICommentService, CommentService>();
-//   builder.Services.AddScoped<INotificationService, NotificationService>();
-//   builder.Services.AddScoped<IOrganizationService, OrganizationService>();
-//   builder.Services.AddScoped<IMapService, MapService>();
-//   builder.Services.AddScoped<PostMapper>();
-//   builder.Services.AddScoped<IUserService, UserService>();
-//   builder.Services.AddSingleton<IBlobStorageService, AzureBlobStorageService>();
-//   builder.Services.AddHttpClient<IAIClient, AzureOpenAIClient>();
+// ---------- Application services, options, Data Protection (analysis tickets), Blob Storage and AI ----------
+// See ServiceRegistration. Services without an implementation yet (IPostService, ICommentService, ...) are listed
+// in StartupValidation.PendingServices, and their controllers fail per request until they are written.
+// Blob Storage / AI: Development uses the local file storage and the fake AI; any other environment refuses to
+// start until the Azure implementations are registered (the fakes are never used silently).
+builder.Services.AddReunioApplicationServices(builder.Configuration);
+builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+
+app.Services.ValidateControllerDependencies(app.Logger);
+
+if (app.Services.GetService<LocalFileBlobStorage>() is not null)
+{
+    app.Logger.LogWarning("Development: photos are stored on the local disk and the AI is a fake. No Azure service is used.");
+}
 
 app.UseExceptionHandler();
 
@@ -104,5 +94,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// Serves the local development photos (registered only in Development; see LocalBlobEndpoints).
+if (app.Services.GetService<LocalFileBlobStorage>() is not null)
+{
+    app.MapLocalBlobEndpoints();
+}
 
 app.Run();

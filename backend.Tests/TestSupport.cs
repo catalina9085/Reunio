@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Reunio.Api.Data;
 using Reunio.Api.DTOs.Organizations;
 using Reunio.Api.Integrations.AI;
@@ -93,10 +94,14 @@ public sealed class DatabaseFixture : IAsyncLifetime
     private readonly string _connectionString =
         $"Server=(localdb)\\MSSQLLocalDB;Database=ReunioTests_{Guid.NewGuid():N};Trusted_Connection=True;TrustServerCertificate=True";
 
-    public ReunioDbContext NewContext() => new(
+    public ReunioDbContext NewContext() => NewContext([]);
+
+    /// <summary>A context with EF interceptors, e.g. to run code in the middle of a SaveChanges.</summary>
+    public ReunioDbContext NewContext(params IInterceptor[] interceptors) => new(
         new DbContextOptionsBuilder<ReunioDbContext>()
             // Same options as Program.cs, so the publish transaction runs inside the retrying execution strategy.
             .UseSqlServer(_connectionString, sql => sql.EnableRetryOnFailure())
+            .AddInterceptors(interceptors)
             .Options);
 
     public async Task InitializeAsync()

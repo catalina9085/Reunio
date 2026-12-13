@@ -3,6 +3,9 @@ namespace Reunio.Api.Common;
 /// <summary>The requested resource doesn't exist (HTTP 404).</summary>
 public class NotFoundException(string message) : Exception(message);
 
+/// <summary>The request carries no usable identity, e.g. an access token without a subject claim (HTTP 401).</summary>
+public class UnauthorizedException(string message) : Exception(message);
+
 /// <summary>The user isn't allowed to do this, e.g. editing someone else's report (HTTP 403).</summary>
 public class ForbiddenException(string message) : Exception(message);
 
