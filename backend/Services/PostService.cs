@@ -27,6 +27,10 @@ namespace Reunio.Api.Services;
 ///    user passed in, never something taken from a request body.
 ///  - Resolving, saving and reporting are idempotent. Nothing here deletes a post; the only row ever removed is a
 ///    user's own bookmark.
+///  - Resolving does not create a notification. A report update is a change to the recipient's own report, and the
+///    only person who can resolve a post is its author, so the only candidate recipient is the actor. A user is
+///    never notified about their own action. A bookmark, a comment or a possible match does not make someone a
+///    recipient of this event.
 /// </summary>
 public sealed class PostService(
     ReunioDbContext db,
@@ -212,6 +216,7 @@ public sealed class PostService(
             return;
         }
 
+        // No notification. The report's owner is the actor (see the class remarks), so there is nobody to tell.
         var now = time.GetUtcNow();
 
         // One conditional statement: if a concurrent request resolved it first, nothing matches and the first

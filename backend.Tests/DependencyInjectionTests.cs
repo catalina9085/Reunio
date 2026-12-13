@@ -100,6 +100,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.IsType<PostAnalysisService>(services.GetRequiredService<IPostAnalysisService>());
         Assert.IsType<PostService>(services.GetRequiredService<IPostService>());
         Assert.IsType<CommentService>(services.GetRequiredService<ICommentService>());
+        Assert.IsType<NotificationService>(services.GetRequiredService<INotificationService>());
         Assert.NotNull(services.GetRequiredService<PostMapper>());
         Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
         Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
@@ -251,20 +252,22 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IOrganizationService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICommentService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(INotificationService));
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
     }
 
     [Fact]
-    public void The_organization_analysis_and_post_services_are_no_longer_pending()
+    public void The_implemented_services_are_no_longer_pending()
     {
         Assert.DoesNotContain(typeof(IOrganizationService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostAnalysisService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(ICommentService), StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(INotificationService), StartupValidation.PendingServices);
 
         // What is still missing, exactly: the services that have no implementation yet.
         Assert.Equivalent(
-            new[] { typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
+            new[] { typeof(IMapService), typeof(IUserService) },
             StartupValidation.PendingServices);
     }
 
@@ -288,6 +291,53 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.Same(first, scope.ServiceProvider.GetRequiredService<ICommentService>());
         using var other = app.Services.CreateScope();
         Assert.NotSame(first, other.ServiceProvider.GetRequiredService<ICommentService>());
+    }
+
+    [Fact]
+    public async Task The_notification_service_is_registered_as_a_scoped_service()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        var registration = Assert.Single(builder.Services, descriptor => descriptor.ServiceType == typeof(INotificationService));
+        Assert.Equal(typeof(NotificationService), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        await using var app = builder.Build();
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<INotificationService>());
+
+        using var scope = app.Services.CreateScope();
+        var first = scope.ServiceProvider.GetRequiredService<INotificationService>();
+        Assert.IsType<NotificationService>(first);
+        Assert.Same(first, scope.ServiceProvider.GetRequiredService<INotificationService>());
+        using var other = app.Services.CreateScope();
+        Assert.NotSame(first, other.ServiceProvider.GetRequiredService<INotificationService>());
+    }
+
+    [Fact]
+    public async Task The_notifications_controller_is_created_by_the_real_container_with_the_real_notification_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+
+        var controller = ActivatorUtilities.CreateInstance<Reunio.Api.Controllers.NotificationsController>(scope.ServiceProvider);
+
+        Assert.NotNull(controller);
+        Assert.DoesNotContain(
+            StartupValidation.FindControllerDependencyGaps(app.Services),
+            gap => gap.Controller == typeof(Reunio.Api.Controllers.NotificationsController));
+    }
+
+    [Fact]
+    public async Task Removing_the_notification_service_makes_startup_fail_because_it_is_no_longer_pending()
+    {
+        await using var app = BuildApp(Environments.Development, services => services.RemoveAll<INotificationService>());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => app.Services.ValidateControllerDependencies(app.Logger));
+
+        Assert.Contains("NotificationsController", failure.Message);
+        Assert.Contains(nameof(INotificationService), failure.Message);
     }
 
     [Fact]
@@ -348,6 +398,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.OrganizationsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.CommentsController));
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.NotificationsController));
     }
 
     [Fact]

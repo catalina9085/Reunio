@@ -44,9 +44,14 @@ public static class ServiceRegistration
         services.AddScoped<IPostService, PostService>();
 
         // Comments of a post: chronological list and add. Needs PostMapper (the author's photo read URL).
+        // Also writes an Activity notification for the post's owner when that comment is someone else's.
         services.AddScoped<ICommentService, CommentService>();
 
-        // NOT registered yet (no implementation): INotificationService, IMapService, IUserService.
+        // List, unread count, mark read. Possible-match rows are inserted by PostPublishingService; activity rows
+        // by CommentService. Needs PostMapper (the posts on each notification).
+        services.AddScoped<INotificationService, NotificationService>();
+
+        // NOT registered yet (no implementation): IMapService, IUserService.
 
         return services;
     }
