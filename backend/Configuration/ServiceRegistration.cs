@@ -40,9 +40,10 @@ public static class ServiceRegistration
         // Needs IAIClient and IBlobStorageService, which AddReunioIntegrations provides (like PostPublishingService).
         services.AddScoped<IPostAnalysisService, PostAnalysisService>();
         services.AddScoped<PostMapper>();
+        // Feed, details, my posts, saved posts, edit, resolve, save/unsave and report. Needs PostMapper (blob read URLs).
+        services.AddScoped<IPostService, PostService>();
 
-        // NOT registered yet (no implementation): IPostService, ICommentService, INotificationService, IMapService,
-        // IUserService.
+        // NOT registered yet (no implementation): ICommentService, INotificationService, IMapService, IUserService.
 
         return services;
     }

@@ -63,9 +63,8 @@ builder.Services.AddCors(options =>
 });
 
 // ---------- Application services, options, Data Protection (analysis tickets), Blob Storage and AI ----------
-// See ServiceRegistration. Services without an implementation yet (IPostService, ICommentService, ...) are listed
-// in StartupValidation.PendingServices, and their controllers fail per request until they are written
-// (PostsController also needs IPostService, so POST /api/posts/analyze answers only once that exists).
+// See ServiceRegistration. Services without an implementation yet (ICommentService, INotificationService, ...) are
+// listed in StartupValidation.PendingServices, and their controllers fail per request until they are written.
 // Blob Storage / AI: Development uses the local file storage and the fake AI; any other environment refuses to
 // start until the Azure implementations are registered (the fakes are never used silently).
 builder.Services.AddReunioApplicationServices(builder.Configuration);

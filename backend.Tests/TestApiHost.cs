@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
@@ -28,12 +27,11 @@ namespace Reunio.Api.Tests;
 /// policy and application registrations as Program.cs, on a LocalDB test database, with the development FakeAIClient
 /// and LocalFileBlobStorage.
 ///
-/// Only two things differ from Program.cs, and both exist only in the tests:
+ /// Only one thing differs from Program.cs, and it exists only in the tests:
 ///  - Authentication. The real one validates Microsoft Entra tokens, which cannot be issued locally, so a test scheme
 ///    stands in: header "X-Test-Oid" signs in as that subject, "X-Test-No-Subject" signs in as an identity without
 ///    any subject claim, no header means anonymous. Nothing like it exists in the API project.
-///  - IPostService. Its real implementation does not exist yet, but PostsController (which hosts POST /api/posts/analyze)
-///    needs it to be constructed, so a stand-in that fails on any call is registered. Analyze never calls it.
+/// Every service (including the real PostService) comes from the application's own registrations.
 /// </summary>
 public sealed class TestApiHost : IAsyncDisposable
 {
@@ -89,9 +87,6 @@ public sealed class TestApiHost : IAsyncDisposable
         builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
         builder.Services.Replace(ServiceDescriptor.Singleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider()));
 
-        // See the class summary: a controller dependency without an implementation yet.
-        builder.Services.AddScoped(_ => DispatchProxy.Create<IPostService, NotImplementedProxy>());
-
         var app = builder.Build();
         app.UseExceptionHandler();
         app.UseAuthentication();
@@ -135,11 +130,5 @@ public sealed class TestApiHost : IAsyncDisposable
         private AuthenticateResult Success(params Claim[] claims) =>
             AuthenticateResult.Success(new AuthenticationTicket(
                 new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name)), Scheme.Name));
-    }
-
-    public class NotImplementedProxy : DispatchProxy
-    {
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            throw new NotSupportedException($"IPostService.{targetMethod?.Name} has no implementation yet.");
     }
 }

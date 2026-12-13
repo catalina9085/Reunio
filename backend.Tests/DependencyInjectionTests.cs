@@ -98,6 +98,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.IsType<PostPublishingService>(services.GetRequiredService<IPostPublishingService>());
         Assert.IsType<OrganizationService>(services.GetRequiredService<IOrganizationService>());
         Assert.IsType<PostAnalysisService>(services.GetRequiredService<IPostAnalysisService>());
+        Assert.IsType<PostService>(services.GetRequiredService<IPostService>());
         Assert.NotNull(services.GetRequiredService<PostMapper>());
         Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
         Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
@@ -247,33 +248,66 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostPublishingService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostAnalysisService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IOrganizationService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostService));
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
     }
 
     [Fact]
-    public void The_organization_and_analysis_services_are_no_longer_pending()
+    public void The_organization_analysis_and_post_services_are_no_longer_pending()
     {
         Assert.DoesNotContain(typeof(IOrganizationService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostAnalysisService), StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(IPostService), StartupValidation.PendingServices);
 
         // What is still missing, exactly: the services that have no implementation yet.
         Assert.Equivalent(
-            new[] { typeof(IPostService), typeof(ICommentService), typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
+            new[] { typeof(ICommentService), typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
             StartupValidation.PendingServices);
     }
 
     [Fact]
-    public async Task The_organizations_controller_has_everything_it_needs_and_the_posts_controller_only_misses_the_post_service()
+    public async Task The_post_service_is_registered_as_a_scoped_service()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        var registration = Assert.Single(builder.Services, descriptor => descriptor.ServiceType == typeof(IPostService));
+        Assert.Equal(typeof(PostService), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+
+        // A scoped service can't be resolved from the root provider (strict scope validation is on).
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        await using var app = builder.Build();
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<IPostService>());
+
+        using var scope = app.Services.CreateScope();
+        var first = scope.ServiceProvider.GetRequiredService<IPostService>();
+        Assert.Same(first, scope.ServiceProvider.GetRequiredService<IPostService>());
+        using var other = app.Services.CreateScope();
+        Assert.NotSame(first, other.ServiceProvider.GetRequiredService<IPostService>());
+    }
+
+    [Fact]
+    public async Task Every_controller_has_what_it_needs_except_for_the_services_that_are_still_pending()
     {
         await using var app = BuildApp(Environments.Development);
 
         var gaps = StartupValidation.FindControllerDependencyGaps(app.Services);
 
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.OrganizationsController));
-        // POST /api/posts/analyze lives in PostsController, whose constructor also takes IPostService (a later milestone):
-        // the analyze endpoint cannot be activated over HTTP in the real application until that exists.
-        var posts = Assert.Single(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
-        Assert.Equal(typeof(IPostService), posts.Dependency);
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
+    }
+
+    [Fact]
+    public async Task The_posts_controller_is_created_by_the_real_container_with_the_real_post_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+
+        // What MVC does for every request: build the controller from the request scope.
+        var controller = ActivatorUtilities.CreateInstance<Reunio.Api.Controllers.PostsController>(scope.ServiceProvider);
+
+        Assert.NotNull(controller);
     }
 
     [Fact]
