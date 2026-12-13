@@ -1,0 +1,463 @@
+Reunio — Complete Mobile App UI/UX Design Brief
+1. Project Overview
+Design a polished, modern mobile application called Reunio, designed to help people report lost pets, report found animals, discover potential matches, and find nearby animal welfare organizations and veterinary clinics.
+Reunio should feel trustworthy, supportive, practical, and easy to use, especially when someone is worried about a missing animal.
+The application should include:
+A chronological feed of animal reports.
+A map of lost animals, found animals, NGOs, and veterinary clinics across Romania.
+A guided publishing flow for lost and found animals.
+AI-powered report matching and image-based observations.
+In-app notifications about potentially matching reports.
+Account management, saved reports, and personal report history.
+Full report details and comments.
+Platform: iOS and Android mobile application.
+Technology context: React Native frontend, Node.js backend, and a relational database.
+Focus on the mobile UI/UX and a coherent interactive prototype. Do not implement a web dashboard.
+
+2. Visual Design System
+Create a consistent design system before designing individual screens.
+Visual Direction
+Modern, friendly, clean, and trustworthy.
+Professional rather than childish.
+Supportive without using excessive illustrations or decorative elements.
+Clear hierarchy and generous spacing.
+Rounded cards, subtle borders, restrained shadows, and readable typography.
+Consistent icons and predictable interactions.
+Accessible contrast and touch targets suitable for mobile devices.
+Color Semantics
+Use a cohesive color palette with these semantic colors:
+Lost: red.
+Found: blue.
+NGOs: green.
+Veterinary clinics: purple.
+Neutral backgrounds and surfaces for the rest of the interface.
+Use semantic colors consistently in map markers, status badges, filters, and report-related UI.
+Define reusable typography styles, spacing tokens, radii, buttons, inputs, status badges, and component states.
+Create realistic screens with believable sample data and animal photographs. Avoid lorem ipsum.
+
+3. Main Navigation
+Use a persistent bottom navigation bar with exactly five tabs:
+Home
+Map
+Publish
+Notifications
+Account
+Make Publish the primary action visually, while keeping it consistent with the overall navigation.
+The bottom navigation should remain consistent across the main screens. Use appropriate navigation behavior for secondary pages such as Report Details and Edit Profile.
+
+4. Reusable ReportCard Component
+Create one reusable ReportCard component and use the same design everywhere animal reports appear.
+Required locations:
+Home feed.
+Map, inside the preview opened when an animal marker is selected.
+Account → My Reports.
+Publish → Lost AI matching results.
+Publish → Found AI matching results.
+The card must preserve the same visual hierarchy, image treatment, typography, spacing, status badge, and information order in every context. Adapt the container size to the available space without creating a different card design.
+ReportCard Content
+Display:
+Main animal photo, if available.
+Lost or Found status badge.
+Animal name, if provided.
+Species and breed, when available.
+Short description.
+Incident location.
+Incident date, when available.
+Author name and avatar, where appropriate.
+Bookmark icon for saving or unsaving the report.
+Keep the card compact and easy to scan. Do not display the entire report description.
+ReportCard Interactions
+On Home:
+Tapping the card opens Report Details.
+Tapping the bookmark saves or unsaves the report without opening it.
+Do not display comment buttons, comment input, like buttons, or reaction buttons on the card.
+On Map:
+Tapping an animal marker opens a preview containing the same ReportCard component.
+Tapping the card opens Report Details.
+The bookmark works independently of card navigation.
+NGOs and clinics use a separate organization preview component.
+On My Reports:
+Use the same ReportCard component.
+Tapping the card opens Report Details.
+Place Edit and Mark as Resolved actions outside the card or in a contextual menu.
+In AI Matching Results:
+Use the same ReportCard component.
+Tapping the card opens the existing report's Report Details screen.
+Do not add Ignore, Dismiss, or Not a Match buttons to the AI results screen.
+Saving a report must not confirm an AI match or change the report's Lost/Found status.
+
+5. Home Screen
+The Home screen is a chronological feed of published animal reports.
+Layout
+Search bar at the top.
+Quick category filters.
+Additional Filters button.
+Scrollable feed of ReportCard components.
+Infinite scrolling to load more reports.
+Search
+Allow searching by:
+Animal name.
+Species or breed.
+Keywords in the description.
+Location, where applicable.
+Quick Filters
+All.
+Lost.
+Found.
+Additional Filters
+Open a bottom sheet or filter panel containing:
+Date range: Today, Last 7 Days, Last 30 Days.
+Species: Dog, Cat, Other.
+Location or area.
+Include Clear Filters and Apply actions.
+Feed Behavior
+Sort by publication date, newest first.
+Support loading, empty, and error states.
+Reset pagination when the search query or filters change.
+Use the same ReportCard component for all feed items.
+The only direct action on the card, apart from opening the card itself, is Save/Bookmark.
+Comments and other interactions are available only after opening Report Details.
+
+6. Map Screen
+The Map screen displays animal reports and animal-related organizations across Romania.
+Initial Map Behavior
+Start with a view of Romania.
+Allow zooming into cities, neighborhoods, and specific areas.
+Include an optional current-location button, subject to location permission.
+Load results according to the visible map area.
+Use marker clustering when zoomed out.
+Map Search
+Provide a search bar supporting:
+Cities, neighborhoods, and addresses.
+NGOs and veterinary clinics by name.
+Animal reports by relevant information.
+Searching for a location should move the map to that area.
+Quick Map Filters
+Provide four selectable filters:
+Lost — red markers.
+Found — blue markers.
+NGOs — green markers.
+Clinics — purple markers.
+Allow multiple categories to be active simultaneously.
+Additional filters can include date range and animal species.
+Animal Markers
+Use:
+Last known location for Lost reports.
+Location where the animal was found for Found reports.
+Never substitute the author's current location for the incident location.
+Allow approximate locations when precise coordinates could create privacy or safety risks.
+Marker Interaction
+Tapping an animal marker opens a preview containing the same reusable ReportCard component.
+Tapping that card opens Report Details.
+Tapping an NGO or clinic marker opens a separate organization preview containing:
+Name.
+Address.
+Contact details, if available.
+Opening hours, if available.
+Distance, if available.
+Action to view more details.
+Design both the default map state and a selected-marker state.
+
+7. Publish Screen
+The Publish tab presents two primary actions:
+I Lost My Pet
+I Found a Pet
+Both publishing flows have two steps:
+Report Form.
+AI Analysis Results.
+Keep forms simple and clearly organized. Distinguish required fields from optional fields. Most animal details should be optional unless necessary to create a valid report.
+Use consistent form styling and navigation across both flows.
+7A. I Lost My Pet — Step 1
+Create a report form with these fields:
+Photo.
+Species.
+Pet name.
+Breed.
+Identifying details, such as color, distinctive markings, or collar.
+Last seen location.
+Date last seen.
+Time last seen.
+Additional description.
+Allow the user to select a location on a map or search for an address.
+Include:
+Clear field labels.
+Helpful placeholders.
+Photo upload and preview.
+Input validation.
+Continue and Back navigation.
+Cancel or save draft behavior where appropriate.
+Do not make every field mandatory.
+7B. I Lost My Pet — Step 2: AI Matching
+The AI analyzes the submitted information and searches existing Found reports.
+Matching can consider:
+Image similarity.
+Species, breed, color, and distinctive markings.
+Geographic proximity.
+Incident dates and times.
+Display a list of potential matches using the same reusable ReportCard component.
+Users can:
+Scroll through recommendations.
+Tap a card to open the existing Report Details screen.
+Return to the publishing flow without losing their draft or AI results.
+Do not include Ignore, Dismiss, Skip, or Not a Match buttons.
+Do not require users to select a match before publishing.
+The only primary action on this screen is Publish Report.
+Make it clear that AI results are suggestions, not confirmed identifications.
+7C. I Found a Pet — Step 1
+Create a report form with:
+Photo.
+Species, if known.
+Breed, if known.
+Identifying details.
+Location where the animal was found.
+Date found.
+Time found.
+Additional description.
+Allow the user to select a location on a map or search for an address.
+Use the same form design system as the Lost flow.
+7D. I Found a Pet — Step 2: AI Analysis
+Organize this screen into three clear sections.
+Section 1 — Possible Matches
+Search existing Lost reports.
+Display potential matches using the same ReportCard component.
+Allow users to open a suggested report and return to the unfinished publishing flow.
+Do not add Ignore, Dismiss, or Not a Match buttons.
+Section 2 — Animal Condition Report
+Display cautious, image-based observations, such as:
+Visible injuries or concerning signs.
+Apparent coat condition.
+Visible signs that may warrant veterinary attention.
+Do not present a medical diagnosis. Clearly communicate that a photograph cannot reliably establish an animal's medical condition.
+If serious injury or distress is apparent, recommend seeking veterinary assistance.
+Section 3 — Nearby Help
+Show recommended NGOs and veterinary clinics near the location where the animal was found.
+Each recommendation can include:
+Name.
+Address.
+Distance, if available.
+Contact details, if available.
+Opening hours, if available.
+Use a separate organization card rather than ReportCard for these results.
+AI Results Actions
+The only primary action on both AI results screens is Publish Report.
+The user can inspect suggestions, but no explicit Ignore or Dismiss action is required.
+Publication Behavior
+When the user taps Publish Report:
+Save and publish the new report.
+Validate previously calculated candidate matches on the server.
+Create in-app notifications for relevant owners of existing reports.
+Show a publication confirmation or navigate to the newly published report.
+If the user does not publish, do not send notifications to owners of existing reports.
+Do not automatically confirm a match or mark a report as resolved.
+
+8. AI Matching and Notification Logic
+Treat AI recommendations shown to the person creating a report separately from notifications sent to the owners of existing reports.
+Matching Workflow
+The user completes the report form.
+AI analyzes the image and submitted information.
+The system finds potential matching reports.
+Matching candidates are temporarily stored on the server and associated with the draft or analysis.
+The user reviews the results and decides whether to publish.
+After successful publication, the backend validates that candidate reports are still active and relevant.
+The backend creates notifications for qualifying candidate matches.
+Do not send notifications before publication.
+Avoid duplicate notifications for the same pair of reports. Apply relevance thresholds so that weak matches do not generate unnecessary alerts.
+When a report becomes resolved, exclude it from future active matching recommendations.
+In-App Notifications
+The first version should support in-app notifications. Push notifications can be added later.
+Initial notification types:
+Possible Match: A newly published report may match the user's existing report.
+Report Updates: Relevant changes to the user's own reports, when implemented.
+Activity: Comments or other interactions, when implemented.
+Notification Screen
+Each notification includes:
+Icon.
+Title.
+Short message.
+Timestamp.
+Read/unread state.
+Tap action to open the relevant report or details.
+Use a subtle visual distinction for unread notifications.
+Opening a notification marks it as read, but does not confirm a match.
+Do not automatically change report status when a notification is ignored.
+Do not implement direct messaging in this version.
+
+9. Report Details Screen
+Create a dedicated full-screen page that opens whenever a user taps a ReportCard.
+This screen is the main place to view the complete report and interact with it.
+A. Header
+Back button.
+Lost or Found status badge.
+More options menu.
+The menu can include Report Post for other users and Edit or Mark as Resolved for the report owner.
+B. Animal Information
+Display:
+Large main photo.
+Swipeable image gallery if multiple photos exist.
+Animal name, if provided.
+Species and breed, when available.
+Identifying details.
+Full additional description.
+Incident location.
+Incident date and time, when available.
+Map preview or location information.
+C. Author Information
+Display:
+Author avatar.
+Author display name.
+Publication date.
+Optional link to a public profile if profile pages are implemented.
+D. Actions
+For reports created by other users:
+Save or unsave the report.
+Comment on the report.
+View location information.
+For reports created by the current user:
+Edit report.
+Mark as Resolved.
+View and participate in comments.
+Do not show Edit or Mark as Resolved to other users.
+Do not include a direct messaging button. Messaging is intentionally postponed.
+E. Comments Section
+Comments must appear only on Report Details, never on ReportCard.
+Include:
+Section title: Comments.
+Comment count.
+Chronological list of comments.
+Comment author's avatar and display name.
+Comment text.
+Timestamp.
+Optional Reply action only if nested replies are implemented.
+At the bottom, provide a comment composer with:
+Multiline text input.
+Placeholder: “Write a comment...”
+Send button.
+Loading state while submitting.
+Validation and error states.
+Automatic clearing after successful submission.
+If there are no comments, show a friendly empty state such as:
+“No comments yet. Be the first to help.”
+Load comments progressively for long discussions.
+For the first version, use simple comments without nested replies.
+F. Reporting and Safety
+Include a Report Post action in the overflow menu.
+Allow users to select a reason:
+Incorrect or misleading information.
+Spam.
+Inappropriate content.
+Other.
+Keep destructive actions unobtrusive.
+Resolved reports remain available in history but must be visually distinguished from active reports.
+
+10. Account Screen
+Keep Account minimal and functional.
+Profile Header
+Display:
+Profile photo or placeholder avatar.
+User name.
+Email address.
+Edit Profile button.
+Menu Items
+Include:
+My Reports: The user's Lost and Found reports.
+Saved: Bookmarked reports.
+Settings: Basic preferences, including notification preferences.
+Privacy & Terms: Informational pages.
+Log Out: Positioned at the bottom.
+Do not add advanced account customization or activity statistics.
+My Reports
+Use the same ReportCard component as Home.
+Allow users to:
+Browse their published reports.
+Distinguish Lost and Found reports.
+Open Report Details.
+Edit their own report.
+Mark a report as Resolved.
+Keep report-management actions separate from the card itself, such as in a contextual menu or on Report Details.
+Preserve resolved reports in the user's history.
+Saved Reports
+Use the same ReportCard component.
+Allow users to unsave a report using the bookmark action.
+
+11. Reusable Components
+Create a consistent component library containing:
+ReportCard.
+Lost/Found status badge.
+Bookmark button.
+Comment item.
+Comment composer.
+Notification item.
+Organization/clinic card.
+Search bar.
+Quick filter chips.
+Additional filters bottom sheet.
+Form field components.
+Photo upload component.
+Location selector.
+Primary and secondary buttons.
+Confirmation dialog.
+Loading indicator.
+Empty state.
+Error state.
+Important: ReportCard must be visually identical wherever it appears. Do not create separate designs for Home, Map, My Reports, and AI recommendations.
+Context-specific actions must remain outside the card unless they are the shared bookmark action.
+
+12. Required Screens
+Generate high-fidelity mobile mockups for:
+Home — default chronological feed.
+Home — search and filter states.
+Map — overview of Romania with all marker categories.
+Map — selected animal marker and ReportCard preview.
+Map — selected NGO or veterinary clinic.
+Publish — I Lost My Pet, Step 1.
+Publish — I Lost My Pet, Step 2 AI matching.
+Publish — I Found a Pet, Step 1.
+Publish — I Found a Pet, Step 2 AI analysis.
+Notifications — read and unread states.
+Account — minimal profile and menu.
+My Reports — active and resolved reports.
+Saved Reports.
+Report Details — report with comments.
+Report Details — empty comments state.
+Report Details — comment submission state.
+Report Details — owner actions.
+Edit Profile.
+Edit Report.
+Report publication confirmation.
+Additional loading, empty, validation, and error states where needed.
+
+13. Prototype Navigation and Interactions
+Connect the main screens into a coherent interactive prototype.
+Required flows:
+Home → ReportCard → Report Details.
+Home → Bookmark → saved state changes without opening details.
+Map → animal marker → ReportCard preview → Report Details.
+Map → NGO/clinic marker → organization preview.
+My Reports → ReportCard → Report Details.
+Saved Reports → ReportCard → Report Details.
+AI results → suggested ReportCard → existing Report Details → return to the unfinished publishing flow.
+Report Details → write and submit a comment.
+Report Details → bookmark or unbookmark.
+Report Details → edit or resolve when the current user owns the report.
+AI results → Publish Report → publication confirmation.
+Notifications → relevant report details.
+Account → My Reports, Saved, Settings, Edit Profile, and Log Out.
+When the user returns from an AI recommendation to the publishing flow, preserve the unfinished draft and existing analysis results.
+Use realistic navigation transitions and clear feedback for all important actions.
+
+14. Scope and Priorities
+Prioritize:
+Consistent design system.
+Five main navigation tabs.
+Reusable ReportCard.
+Home and Map.
+Both Publish workflows.
+Report Details and comments.
+Notifications.
+Account and My Reports.
+Direct messaging is intentionally excluded from the first version.
+Avoid unnecessary complexity and unfinished features.
+AI matches must remain suggestions, not confirmed identifications. Users retain control over publication and report status.
+The final result should look like a cohesive, production-oriented mobile application, with reusable components, realistic data, and a fully connected prototype.
+Start by establishing the design system and the five main navigation screens. Then build the reusable ReportCard and Report Details before completing the Publish flows, notifications, and account screens.
+

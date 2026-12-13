@@ -1,0 +1,456 @@
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Button } from "../../components/Button";
+import { EmptyState, ErrorState } from "../../components/EmptyState";
+import { LoadingView } from "../../components/LoadingView";
+import { OrganizationCard } from "../../components/OrganizationCard";
+import { ReportCard } from "../../components/ReportCard";
+import { ScreenHeader } from "../../components/ScreenHeader";
+import { StepIndicator } from "../../components/StepIndicator";
+import { colors, radius, spacing, typography } from "../../constants/theme";
+import { usePublishDraft } from "../../context/PublishDraftContext";
+import { useReports } from "../../context/ReportsContext";
+import { useToast } from "../../context/ToastContext";
+import {
+    careRecommendationText,
+    disclaimerText,
+    matchReasonTexts,
+    observationTexts,
+} from "../../i18n/aiText";
+import type { AIAnalysis } from "../../types/ai";
+import type { UrgencyLevel } from "../../types/enums";
+
+const URGENCY: Record<UrgencyLevel, { color: string; background: string }> = {
+    Low: { color: colors.primary, background: colors.primaryLight },
+    Moderate: { color: colors.warning, background: colors.warningLight },
+    High: { color: colors.danger, background: colors.dangerLight },
+};
+
+export default function AIResultsScreen() {
+    const { t } = useTranslation();
+    const insets = useSafeAreaInsets();
+    const { draft, analysis, status, analyze, publish } = usePublishDraft();
+    const { toggleSaved } = useReports();
+    const { showToast } = useToast();
+
+    const [publishing, setPublishing] = useState(false);
+    const [published, setPublished] = useState(false);
+
+    // Right after publishing the draft is cleared while we navigate away.
+    if (published) return null;
+
+    if (!draft) {
+        return (
+            <View style={styles.screen}>
+                <ScreenHeader title={t("newReport.resultsTitle")} />
+                <EmptyState
+                    icon="document-outline"
+                    title={t("newReport.noReportTitle")}
+                    message={t("newReport.noReportMessage")}
+                    actionLabel={t("newReport.startReport")}
+                    onAction={() => router.replace("/publish")}
+                />
+            </View>
+        );
+    }
+
+    const isLost = draft.type === "Lost";
+    const accent = isLost ? colors.lost : colors.found;
+
+    async function handlePublish() {
+        setPublishing(true);
+
+        try {
+            const id = await publish();
+            setPublished(true);
+            router.replace({ pathname: "/new-report/success", params: { id } });
+        } catch (caught) {
+            setPublishing(false);
+            showToast(
+                caught instanceof Error ? caught.message : t("newReport.publishFailed"),
+                "error"
+            );
+        }
+    }
+
+    return (
+        <View style={styles.screen}>
+            <ScreenHeader title={isLost ? t("publish.lostTitle") : t("publish.foundTitle")} />
+
+            {status === "analyzing" || status === "idle" ? (
+                <LoadingView
+                    title={t("newReport.analysingTitle")}
+                    message={
+                        isLost ? t("newReport.analysingLost") : t("newReport.analysingFound")
+                    }
+                />
+            ) : status === "error" || !analysis ? (
+                <ErrorState
+                    message={t("newReport.analyseError")}
+                    onRetry={analyze}
+                />
+            ) : (
+                <>
+                    <ScrollView
+                        contentContainerStyle={styles.content}
+                        showsVerticalScrollIndicator={false}
+                    >
+                        <StepIndicator step={2} label={t("newReport.resultsTitle")} accent={accent} />
+
+                        <View style={styles.notice}>
+                            <Ionicons name="sparkles" size={20} color={colors.primary} />
+                            <Text style={styles.noticeText}>
+                                {t("newReport.notice")}
+                            </Text>
+                        </View>
+
+                        {/* Section 1: possible matches (both flows) */}
+                        <SectionTitle
+                            title={t("common.possibleMatches")}
+                            subtitle={
+                                isLost
+                                    ? t("newReport.matchesSubtitleLost")
+                                    : t("newReport.matchesSubtitleFound")
+                            }
+                            count={analysis.matches.length}
+                        />
+
+                        {analysis.matches.length === 0 ? (
+                            <View style={styles.emptyMatches}>
+                                <Text style={styles.emptyText}>
+                                    {t("newReport.noMatches")}
+                                </Text>
+                            </View>
+                        ) : (
+                            <View style={styles.list}>
+                                {analysis.matches.map((match) => {
+                                    const reasons = matchReasonTexts(t, match);
+
+                                    return (
+                                        <View
+                                            key={match.matchedPostId}
+                                            style={styles.matchBlock}
+                                        >
+                                            <ReportCard
+                                                report={match.post}
+                                                onPress={() =>
+                                                    router.push(`/report/${match.matchedPostId}`)
+                                                }
+                                                onToggleSave={() =>
+                                                    toggleSaved(match.matchedPostId)
+                                                }
+                                            />
+                                            {reasons.length > 0 && (
+                                                <View style={styles.reasonRow}>
+                                                    <Ionicons
+                                                        name="sparkles-outline"
+                                                        size={14}
+                                                        color={colors.secondaryText}
+                                                    />
+                                                    <Text style={styles.reasonText}>
+                                                        {reasons.join(" · ")}
+                                                    </Text>
+                                                </View>
+                                            )}
+                                        </View>
+                                    );
+                                })}
+                            </View>
+                        )}
+
+                        {/* Sections 2 and 3: found flow only */}
+                        {!isLost && analysis.analysis && (
+                            <ConditionReport analysis={analysis.analysis} />
+                        )}
+
+                        {!isLost && (
+                            <>
+                                <SectionTitle
+                                    title={t("newReport.nearbyTitle")}
+                                    subtitle={t("newReport.nearbySubtitle")}
+                                    count={analysis.nearbyOrganizations.length}
+                                />
+                                {analysis.nearbyOrganizations.length === 0 ? (
+                                    <View style={styles.emptyMatches}>
+                                        <Text style={styles.emptyText}>
+                                            {t("newReport.noNearby")}
+                                        </Text>
+                                    </View>
+                                ) : (
+                                    <View style={styles.list}>
+                                        {analysis.nearbyOrganizations.map((organization) => (
+                                            <OrganizationCard
+                                                key={organization.id}
+                                                organization={organization}
+                                                onPress={() =>
+                                                    router.push(`/organization/${organization.id}`)
+                                                }
+                                            />
+                                        ))}
+                                    </View>
+                                )}
+                            </>
+                        )}
+                    </ScrollView>
+
+                    <View
+                        style={[
+                            styles.footer,
+                            { paddingBottom: Math.max(insets.bottom, spacing.md) },
+                        ]}
+                    >
+                        <Text style={styles.footerNote}>
+                            {t("newReport.footerNote")}
+                        </Text>
+                        <Button
+                            title={t("newReport.publishReport")}
+                            icon="paper-plane"
+                            onPress={handlePublish}
+                            loading={publishing}
+                        />
+                    </View>
+                </>
+            )}
+        </View>
+    );
+}
+
+function SectionTitle({
+    title,
+    subtitle,
+    count,
+}: {
+    title: string;
+    subtitle?: string;
+    count?: number;
+}) {
+    return (
+        <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>{title}</Text>
+                {count !== undefined && (
+                    <View style={styles.countBadge}>
+                        <Text style={styles.countText}>{count}</Text>
+                    </View>
+                )}
+            </View>
+            {subtitle && <Text style={styles.sectionSubtitle}>{subtitle}</Text>}
+        </View>
+    );
+}
+
+function ConditionReport({ analysis }: { analysis: AIAnalysis }) {
+    const { t } = useTranslation();
+    const urgency = analysis.urgency ? URGENCY[analysis.urgency] : null;
+    const observations = observationTexts(t, analysis);
+    const careRecommendation = careRecommendationText(t, analysis);
+
+    return (
+        <>
+            <SectionTitle
+                title={t("newReport.conditionTitle")}
+                subtitle={t("newReport.conditionSubtitle")}
+            />
+
+            <View style={styles.card}>
+                {urgency && (
+                    <View style={[styles.urgency, { backgroundColor: urgency.background }]}>
+                        <Ionicons
+                            name={analysis.urgency === "High" ? "warning" : "information-circle"}
+                            size={18}
+                            color={urgency.color}
+                        />
+                        <Text style={[styles.urgencyText, { color: urgency.color }]}>
+                            {t(`enums.urgency.${analysis.urgency}`)}
+                        </Text>
+                    </View>
+                )}
+
+                {observations.map((observation) => (
+                    <View key={observation} style={styles.bullet}>
+                        <View style={styles.bulletDot} />
+                        <Text style={styles.bulletText}>{observation}</Text>
+                    </View>
+                ))}
+
+                {careRecommendation && (
+                    <View style={styles.care}>
+                        <Text style={styles.careTitle}>{t("newReport.suggestedCare")}</Text>
+                        <Text style={styles.careText}>{careRecommendation}</Text>
+                    </View>
+                )}
+
+                <View style={styles.disclaimer}>
+                    <Ionicons name="medical-outline" size={16} color={colors.warning} />
+                    <Text style={styles.disclaimerText}>{disclaimerText(t, analysis)}</Text>
+                </View>
+            </View>
+        </>
+    );
+}
+
+const styles = StyleSheet.create({
+    screen: {
+        flex: 1,
+        backgroundColor: colors.background,
+    },
+    content: {
+        paddingHorizontal: spacing.lg,
+        paddingBottom: spacing.xxl,
+    },
+    notice: {
+        flexDirection: "row",
+        gap: spacing.md,
+        alignItems: "flex-start",
+        marginTop: spacing.lg,
+        padding: spacing.lg,
+        borderRadius: radius.md,
+        backgroundColor: colors.primaryLight,
+    },
+    noticeText: {
+        ...typography.caption,
+        flex: 1,
+        color: colors.primaryDark,
+    },
+    sectionHeader: {
+        marginTop: spacing.xl,
+        marginBottom: spacing.md,
+        gap: 2,
+    },
+    sectionTitleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+    },
+    sectionTitle: {
+        ...typography.title,
+        color: colors.text,
+    },
+    sectionSubtitle: {
+        ...typography.caption,
+        color: colors.secondaryText,
+    },
+    countBadge: {
+        minWidth: 24,
+        height: 24,
+        borderRadius: 12,
+        paddingHorizontal: 7,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.muted,
+    },
+    countText: {
+        ...typography.label,
+        color: colors.text,
+    },
+    list: {
+        gap: spacing.md,
+    },
+    matchBlock: {
+        gap: spacing.xs + 2,
+    },
+    reasonRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: spacing.sm,
+    },
+    reasonText: {
+        ...typography.caption,
+        flex: 1,
+        color: colors.secondaryText,
+    },
+    emptyMatches: {
+        padding: spacing.lg,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    emptyText: {
+        ...typography.caption,
+        color: colors.secondaryText,
+    },
+    card: {
+        padding: spacing.lg,
+        gap: spacing.md,
+        borderRadius: radius.lg,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    urgency: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        alignSelf: "flex-start",
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: radius.pill,
+    },
+    urgencyText: {
+        ...typography.label,
+    },
+    bullet: {
+        flexDirection: "row",
+        gap: spacing.md,
+        alignItems: "flex-start",
+    },
+    bulletDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        marginTop: 8,
+        backgroundColor: colors.found,
+    },
+    bulletText: {
+        ...typography.body,
+        flex: 1,
+        color: colors.text,
+    },
+    care: {
+        padding: spacing.md,
+        gap: 4,
+        borderRadius: radius.md,
+        backgroundColor: colors.background,
+    },
+    careTitle: {
+        ...typography.label,
+        color: colors.text,
+    },
+    careText: {
+        ...typography.caption,
+        color: colors.secondaryText,
+    },
+    disclaimer: {
+        flexDirection: "row",
+        gap: spacing.sm,
+        alignItems: "flex-start",
+        padding: spacing.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.warningLight,
+    },
+    disclaimerText: {
+        ...typography.caption,
+        flex: 1,
+        color: colors.warning,
+    },
+    footer: {
+        gap: spacing.sm,
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.md,
+        backgroundColor: colors.surface,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+    },
+    footerNote: {
+        ...typography.caption,
+        color: colors.secondaryText,
+        textAlign: "center",
+    },
+});

@@ -1,0 +1,473 @@
+{
+    "common": {
+        "all": "All",
+        "cancel": "Cancel",
+        "caughtUp": "You're all caught up",
+        "clearSearch": "Clear search",
+        "close": "Close",
+        "continue": "Continue",
+        "edit": "Edit",
+        "goBack": "Go back",
+        "loading": "Loading…",
+        "optional": "Optional",
+        "possibleMatches": "Possible matches",
+        "required": "Required",
+        "saveChanges": "Save changes",
+        "search": "Search…",
+        "tryAgain": "Try again"
+    },
+    "app": {
+        "restoringSession": "Restoring your session…"
+    },
+    "tabs": {
+        "home": "Home",
+        "map": "Map",
+        "publish": "Publish",
+        "notifications": "Notifications",
+        "account": "Account"
+    },
+    "enums": {
+        "species": {
+            "Dog": "Dog",
+            "Cat": "Cat",
+            "Other": "Other animal"
+        },
+        "speciesShort": {
+            "Dog": "Dog",
+            "Cat": "Cat",
+            "Other": "Other"
+        },
+        "speciesLower": {
+            "Dog": "dog",
+            "Cat": "cat",
+            "Other": "other animal"
+        },
+        "postType": {
+            "Lost": "Lost",
+            "Found": "Found"
+        },
+        "organizationType": {
+            "NGO": "Animal welfare NGO",
+            "VeterinaryClinic": "Veterinary clinic"
+        },
+        "status": {
+            "Active": "Active",
+            "Resolved": "Resolved"
+        },
+        "urgency": {
+            "Low": "No urgent signs seen",
+            "Moderate": "Worth a vet check",
+            "High": "Seek veterinary help"
+        },
+        "reportReason": {
+            "IncorrectInformation": "Incorrect or misleading information",
+            "Spam": "Spam",
+            "InappropriateContent": "Inappropriate content",
+            "Other": "Other"
+        },
+        "datePeriod": {
+            "Today": "Today",
+            "Last7Days": "Last 7 days",
+            "Last30Days": "Last 30 days"
+        }
+    },
+    "status": {
+        "badgeLost": "LOST",
+        "badgeFound": "FOUND",
+        "badgeResolved": "RESOLVED"
+    },
+    "time": {
+        "justNow": "Just now",
+        "minutesAgo": "{{minutes}} min ago",
+        "hoursAgo": "{{hours}} h ago",
+        "daysAgo_one": "{{count}} day ago",
+        "daysAgo_other": "{{count}} days ago",
+        "dateTimeAt": "{{date}} at {{time}}",
+        "distanceAway": "{{distance}} away",
+        "meters": "{{value}} m",
+        "kilometers": "{{value}} km"
+    },
+    "openingHours": {
+        "Mon": "Mon",
+        "Tue": "Tue",
+        "Wed": "Wed",
+        "Thu": "Thu",
+        "Fri": "Fri",
+        "Sat": "Sat",
+        "Sun": "Sun",
+        "Daily": "Daily",
+        "open24": "Open 24/7"
+    },
+    "validation": {
+        "locationLost": "Tell us where your pet was last seen.",
+        "locationFound": "Tell us where you found the animal.",
+        "futureDate": "The date and time can't be in the future.",
+        "descriptionTooLong": "Please keep the description under {{max}} characters.",
+        "nameTooShort": "Your name must be at least 2 characters."
+    },
+    "errors": {
+        "generic": "Something went wrong. Please check your connection and try again.",
+        "couldntLoad": "Couldn't load this",
+        "commentSendFailed": "Your comment couldn't be sent. Please try again.",
+        "signInRequiredComment": "You need to be signed in to comment.",
+        "noReportToPublish": "There is no report to publish.",
+        "azureNotConfigured": "Azure sign-in is not configured.",
+        "signInFailed": "Sign-in failed. Please try again.",
+        "sessionExpired": "Session expired.",
+        "backendMissing": "The backend address is missing. Set EXPO_PUBLIC_API_URL in mobile/.env.",
+        "requestFailed": "Request failed (HTTP {{status}})"
+    },
+    "home": {
+        "greeting": "Hi, {{name}}",
+        "fallbackName": "there",
+        "heading": "Recent reports",
+        "searchPlaceholder": "Search by name, breed, keyword or place",
+        "loading": "Loading reports…",
+        "countFiltered_one": "{{count}} report matches your filters",
+        "countFiltered_other": "{{count}} reports match your filters",
+        "countNewest_one": "{{count}} report · newest first",
+        "countNewest_other": "{{count}} reports · newest first",
+        "emptyTitle": "No reports found",
+        "emptyFiltered": "Try a different search term or clear your filters.",
+        "emptyNone": "No one has published a report yet."
+    },
+    "filters": {
+        "title": "Filters",
+        "date": "Date",
+        "species": "Species",
+        "location": "Location or area",
+        "locationPlaceholder": "City or neighbourhood, e.g. Timișoara",
+        "clear": "Clear filters",
+        "apply": "Apply"
+    },
+    "map": {
+        "searchPlaceholder": "Search city, address, clinic or report",
+        "goTo": "Go to “{{query}}”",
+        "suggestionPost": "{{type}}: {{name}} · {{location}}",
+        "placeNotFound": "We couldn't find that place.",
+        "ngos": "NGOs",
+        "clinics": "Clinics",
+        "showMyLocation": "Show my location",
+        "webNotice": "The interactive map is available in the iOS and Android app."
+    },
+    "publish": {
+        "title": "How can we help?",
+        "subtitle": "Choose what happened and we'll guide you through a short report.",
+        "lostTitle": "I lost my pet",
+        "lostText": "Tell the community and we'll look for found animals that might be yours.",
+        "foundTitle": "I found a pet",
+        "foundText": "Help the owner find them. We'll also suggest care tips and nearby help.",
+        "howItWorks": "How it works",
+        "steps": {
+            "describe": {
+                "title": "Describe",
+                "text": "Add a photo and the details you know."
+            },
+            "aiCheck": {
+                "title": "AI check",
+                "text": "We look for possible matches. They're suggestions only."
+            },
+            "publish": {
+                "title": "Publish",
+                "text": "Owners of matching reports are notified after you publish."
+            }
+        }
+    },
+    "newReport": {
+        "draftKept": "Draft kept. You can pick up where you left off.",
+        "checkFields": "Please check the highlighted fields.",
+        "discard": "Discard",
+        "discardTitle": "Discard this report?",
+        "discardMessage": "The details and photos you've entered will be removed.",
+        "keepEditing": "Keep editing",
+        "stepDetails": "Report details",
+        "step": "Step {{step}} of {{total}} · {{label}}",
+        "stepA11y": "Step {{step}} of {{total}}: {{label}}",
+        "introLost": "Share what you know. Most fields are optional, but more detail means better matches.",
+        "introFound": "Share what you can see. Even a photo and a location is enough to get started.",
+        "resultsTitle": "AI results",
+        "noReportTitle": "No report in progress",
+        "noReportMessage": "Start a new report to see AI suggestions.",
+        "startReport": "Start a report",
+        "publishFailed": "Couldn't publish your report.",
+        "analysingTitle": "Analysing your report…",
+        "analysingLost": "Comparing your details and photos with found animals.",
+        "analysingFound": "Checking lost reports and reviewing the photo.",
+        "analyseError": "We couldn't analyse your report. You can try again.",
+        "notice": "These are suggestions, not confirmed identifications. Open a report to compare details yourself.",
+        "matchesSubtitleLost": "Found animals that may be your pet",
+        "matchesSubtitleFound": "Lost pets that may be this animal",
+        "noMatches": "No likely matches right now. You can still publish your report so others can find it.",
+        "nearbyTitle": "Nearby help",
+        "nearbySubtitle": "Animal welfare NGOs and veterinary clinics close to where you found the animal",
+        "noNearby": "We couldn't find organisations near this location.",
+        "footerNote": "Owners of matching reports are notified only after you publish.",
+        "publishReport": "Publish report",
+        "conditionTitle": "Animal condition report",
+        "conditionSubtitle": "Cautious observations from the photo",
+        "suggestedCare": "Suggested care",
+        "successTitle": "Your report is live",
+        "successLost": "We'll let you know if a possible match appears. Owners of similar reports have been notified.",
+        "successFound": "Thank you for helping. Owners of similar lost-pet reports have been notified.",
+        "viewMyReport": "View my report",
+        "backHome": "Back to home"
+    },
+    "form": {
+        "aboutAnimal": "About the animal",
+        "species": "Species",
+        "speciesIfKnown": "Species, if known",
+        "speciesHint": "Choose Other if you're not sure.",
+        "petName": "Pet name",
+        "petNamePlaceholder": "e.g. Max",
+        "breed": "Breed",
+        "breedIfKnown": "Breed, if known",
+        "breedPlaceholder": "e.g. Golden Retriever, or mixed breed",
+        "colour": "Colour",
+        "colourPlaceholder": "e.g. Brown with white paws",
+        "identifying": "Identifying details",
+        "identifyingPlaceholder": "Collar, markings, scars, microchip, behaviour…",
+        "whereWhenLost": "Where and when",
+        "whereWhenFound": "Where and when you found it",
+        "locationLost": "Last seen location",
+        "locationFound": "Location where found",
+        "dateLost": "Date last seen",
+        "dateFound": "Date found",
+        "timeLost": "Time last seen",
+        "timeFound": "Time found",
+        "description": "Additional description",
+        "descriptionPlaceholderLost": "What happened? Is your pet friendly, shy, or in need of medication?",
+        "descriptionPlaceholderFound": "Where is the animal now? How did it behave?"
+    },
+    "location": {
+        "permissionTitle": "Location access needed",
+        "permissionMessage": "Allow location access in your device settings to use your current position.",
+        "unavailableTitle": "Couldn't get your location",
+        "unavailableMessage": "Make sure location services are turned on and try again.",
+        "currentLocation": "Current location",
+        "selectedLocation": "Selected location",
+        "notFound": "We couldn't find that address. Try placing a pin on the map.",
+        "searchHint": "Search for an address or area, or place a pin on the map.",
+        "placeholder": "e.g. Piața Victoriei, Timișoara",
+        "pickOnMap": "Pick on map",
+        "useMyLocation": "Use my location",
+        "pinPlaced": "Pin placed on the map",
+        "webHint": "Map selection is available in the mobile app.",
+        "mapHint": "Move the map to place the pin on the exact spot.",
+        "useThisLocation": "Use this location",
+        "openInMaps": "Open in Maps",
+        "openInMapsA11y": "Open location in Maps",
+        "approximateNote": "The exact spot is hidden for safety. The shaded area is approximate.",
+        "approximateTitle": "Approximate location",
+        "exactTitle": "Exact location",
+        "defaultMapLabel": "Reunio report"
+    },
+    "photos": {
+        "label": "Photos",
+        "hint": "A clear, recent photo helps our AI find matches. The first photo is the main one.",
+        "cameraTitle": "Camera access needed",
+        "cameraMessage": "Allow camera access in your device settings to take a photo.",
+        "addTitle": "Add a photo",
+        "takePhoto": "Take photo",
+        "chooseFromLibrary": "Choose from library",
+        "main": "MAIN",
+        "remove": "Remove photo",
+        "addPhoto": "Add photo",
+        "addMore": "Add more"
+    },
+    "report": {
+        "unnamed": "Unnamed {{speciesLower}}",
+        "locationUnspecified": "Location not specified",
+        "cardA11y": "{{type}} report: {{title}}",
+        "cardA11yResolved": "{{type}} report: {{title}}, resolved",
+        "save": "Save report",
+        "removeSaved": "Remove from saved",
+        "notFoundTitle": "Report not found",
+        "notFoundMessage": "It may have been removed.",
+        "cantEditTitle": "You can't edit this report",
+        "cantEditMessage": "Only the author can edit a report.",
+        "updatedToast": "Report updated.",
+        "editReport": "Edit report",
+        "editIntroLost": "Update the details of your lost report. Photos can't be changed yet.",
+        "editIntroFound": "Update the details of your found report. Photos can't be changed yet.",
+        "moreOptions": "More options",
+        "noPhoto": "No photo provided",
+        "resolvedBanner": "Resolved. This report is kept in the history.",
+        "resolvedBannerOn": "Resolved on {{date}}. This report is kept in the history.",
+        "authorYou": "{{name}} (you)",
+        "published": "Published {{date}}",
+        "markResolved": "Mark as resolved",
+        "viewLocation": "View location",
+        "lastSeen": "Last seen",
+        "foundAt": "Found at",
+        "dateTimeLost": "Date and time last seen",
+        "dateTimeFound": "Date and time found",
+        "descriptionTitle": "Description",
+        "locationTitle": "Location",
+        "reportPost": "Report post",
+        "reportTitle": "Report this post",
+        "reportIntro": "Why are you reporting this post? Your report is anonymous.",
+        "reportDetailsPlaceholder": "Add details (optional)",
+        "sendReport": "Send report",
+        "reportThanks": "Thanks. We'll review this report.",
+        "reportFailed": "Couldn't send your report. Please try again.",
+        "resolveTitle": "Mark as resolved?",
+        "resolveMessage": "This report will stay in your history, but it will no longer appear in the feed, on the map or in new AI matches.",
+        "resolvedToast": "Report marked as resolved."
+    },
+    "comments": {
+        "title": "Comments",
+        "empty": "No comments yet. Be the first to help.",
+        "loadMore_one": "Load {{count}} more comment",
+        "loadMore_other": "Load {{count}} more comments",
+        "placeholder": "Write a comment...",
+        "writeA11y": "Write a comment",
+        "sendA11y": "Send comment",
+        "tooLong": "Comments can be up to {{max}} characters ({{current}})."
+    },
+    "organization": {
+        "notFound": "Organisation not found",
+        "address": "Address",
+        "openingHours": "Opening hours",
+        "phone": "Phone",
+        "website": "Website",
+        "call": "Call",
+        "directions": "Get directions",
+        "visitWebsite": "Visit website",
+        "viewDetails": "View details",
+        "callA11y": "Call {{name}}"
+    },
+    "notifications": {
+        "unreadPrefix": "Unread.",
+        "unreadCount": "{{count}} unread",
+        "markAllRead": "Mark all as read",
+        "emptyTitle": "No notifications yet",
+        "emptyMessage": "You'll hear about possible matches and updates to your reports here.",
+        "mock": {
+            "possibleMatchTitle": "Possible match for {{name}}",
+            "foundSmallDog": "A new Found report in {{place}} describes a small dog that may match your report.",
+            "foundOrangeCat": "A Found report for an orange cat in {{place}} may be similar to your report. Open it to compare.",
+            "newCommentTitle": "New comment on {{name}}",
+            "newCommentMessage": "{{author}} commented: “{{excerpt}}”",
+            "resolvedTitle": "{{name}}'s report was resolved",
+            "resolvedMessage": "You marked this report as resolved. It stays in your history."
+        }
+    },
+    "account": {
+        "myReports": "My reports",
+        "saved": "Saved",
+        "settings": "Settings",
+        "privacy": "Privacy & Terms",
+        "editProfile": "Edit profile",
+        "logout": "Log out",
+        "logoutTitle": "Log out?",
+        "logoutMessage": "You'll need to sign in again to publish reports and see your notifications.",
+        "changePhoto": "Change photo",
+        "displayName": "Display name",
+        "displayNameHint": "Shown on your reports and comments.",
+        "email": "Email",
+        "emailHint": "Managed by your Microsoft account.",
+        "profileUpdated": "Profile updated.",
+        "defaultName": "Reunio user",
+        "profilePhotoA11y": "{{name}} profile photo"
+    },
+    "myReports": {
+        "total": "{{count}} in total",
+        "resolvedNote": "Resolved · kept in your history",
+        "emptyTitle": "No reports yet",
+        "emptyActive": "No active reports",
+        "emptyResolved": "No resolved reports",
+        "emptyMessage": "Reports you publish will appear here.",
+        "publishCta": "Publish a report"
+    },
+    "saved": {
+        "count_one": "{{count}} saved",
+        "count_other": "{{count}} saved",
+        "emptyTitle": "Nothing saved yet",
+        "emptyMessage": "Tap the bookmark on a report to keep it here.",
+        "browse": "Browse reports"
+    },
+    "settings": {
+        "language": "Language",
+        "languages": {
+            "en": "English",
+            "ro": "Română"
+        },
+        "inAppNotifications": "In-app notifications",
+        "possibleMatches": {
+            "description": "When a new report may match one of yours."
+        },
+        "reportUpdates": {
+            "title": "Report updates",
+            "description": "Changes to your own reports."
+        },
+        "activity": {
+            "title": "Activity",
+            "description": "Comments on your reports."
+        },
+        "pushNote": "Push notifications are coming in a future version."
+    },
+    "signIn": {
+        "tagline": "Helping lost pets find their way home.",
+        "highlightReport": "Report a lost or found animal in minutes",
+        "highlightAi": "AI suggests possible matches from existing reports",
+        "highlightMap": "See reports, shelters and vets on a map of Romania",
+        "signIn": "Sign in",
+        "createAccount": "Create account",
+        "azureMissingTitle": "Azure sign-in isn't configured yet",
+        "azureMissingText": "Add the EXPO_PUBLIC_AZURE_* values to mobile/.env to enable sign-in and account creation. Until then you can explore the app with sample data.",
+        "demo": "Continue with demo account",
+        "legal": "By continuing you agree to the Terms and the Privacy Policy."
+    },
+    "privacy": {
+        "collect": {
+            "title": "What we collect",
+            "body": "Your name and email from your Reunio account, the reports and comments you publish, and photos you upload. Your device location is only used when you ask for it, for example to centre the map."
+        },
+        "visibility": {
+            "title": "Who can see your information",
+            "body": "Reports, photos, comments and your display name are visible to other Reunio users. Your email is never shown to others. For safety, exact locations can be shown as an approximate area."
+        },
+        "ai": {
+            "title": "How AI is used",
+            "body": "Photos and report details are analysed to suggest possible matches and cautious, non-medical observations. Suggestions are never confirmed identifications, and you decide what to publish."
+        },
+        "notifications": {
+            "title": "Notifications",
+            "body": "Owners of similar reports are notified only after you publish a report. You can change notification preferences in Settings."
+        },
+        "guidelines": {
+            "title": "Community guidelines",
+            "body": "Share accurate information, be respectful in comments, and never share private contact details publicly. You can report posts that are misleading, spam or inappropriate."
+        },
+        "choices": {
+            "title": "Your choices",
+            "body": "You can edit or resolve your reports at any time. To delete your account and data, contact support from your account email."
+        },
+        "lastUpdated": "Reunio · Last updated October 2026"
+    },
+    "ai": {
+        "matchReasons": {
+            "sameSpecies": "Same species ({{species}})",
+            "similarBreed": "Similar breed",
+            "similarColouring": "Similar colouring",
+            "overlappingDetails": "Overlapping identifying details",
+            "veryClose": "Reported very close by",
+            "sameArea": "Reported in the same area",
+            "similarTimeframe": "Similar time frame"
+        },
+        "observations": {
+            "alertStanding": "The animal appears alert and standing in the photo.",
+            "coatClean": "Coat looks reasonably clean and groomed.",
+            "noVisibleWounds": "No clearly visible wounds in the submitted photo.",
+            "noPhoto": "No photo was provided, so no visual observations are available.",
+            "concerningDescription": "Your description mentions signs that may need attention (injury, weakness or distress)."
+        },
+        "careRecommendations": {
+            "concerning": "Keep the animal calm, warm and in a quiet place, and contact a veterinarian as soon as possible. Avoid giving food or medication until you have spoken to a professional.",
+            "routine": "Offer fresh water and a quiet, warm place. Check for a microchip or ID tag, and ask a veterinarian to scan for a microchip. Avoid giving human food or medication."
+        },
+        "disclaimers": {
+            "PHOTO_BASED_OBSERVATIONS_ONLY": "These observations come from a photo and cannot establish an animal's health. They are not a medical diagnosis. When in doubt, ask a veterinarian."
+        }
+    }
+}

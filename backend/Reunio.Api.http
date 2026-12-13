@@ -1,0 +1,14 @@
+@Reunio.Api_HostAddress = http://localhost:5000
+@token = <paste an access token from Microsoft Entra>
+
+GET {{Reunio.Api_HostAddress}}/api/users/me
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###
+
+GET {{Reunio.Api_HostAddress}}/api/posts?type=Lost&page=1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###

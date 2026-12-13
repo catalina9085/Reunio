@@ -21,3 +21,13 @@ teme_sma/frontend/pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Reunio: .NET build output (backend, backend.Tests, any future project)
+**/bin/
+**/obj/
+
+# Reunio: local file storage used by the backend in development (uploaded photos)
+backend/App_Data/
+
+# Reunio: per-developer mobile environment file (use mobile/.env.example as the template)
+mobile/.env

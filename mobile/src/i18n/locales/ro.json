@@ -1,0 +1,480 @@
+{
+    "common": {
+        "all": "Toate",
+        "cancel": "Anulează",
+        "caughtUp": "Ești la zi",
+        "clearSearch": "Șterge căutarea",
+        "close": "Închide",
+        "continue": "Continuă",
+        "edit": "Editează",
+        "goBack": "Înapoi",
+        "loading": "Se încarcă…",
+        "optional": "Opțional",
+        "possibleMatches": "Posibile potriviri",
+        "required": "Obligatoriu",
+        "saveChanges": "Salvează modificările",
+        "search": "Caută…",
+        "tryAgain": "Încearcă din nou"
+    },
+    "app": {
+        "restoringSession": "Se restaurează sesiunea…"
+    },
+    "tabs": {
+        "home": "Acasă",
+        "map": "Hartă",
+        "publish": "Publică",
+        "notifications": "Notificări",
+        "account": "Cont"
+    },
+    "enums": {
+        "species": {
+            "Dog": "Câine",
+            "Cat": "Pisică",
+            "Other": "Alt animal"
+        },
+        "speciesShort": {
+            "Dog": "Câine",
+            "Cat": "Pisică",
+            "Other": "Altul"
+        },
+        "speciesLower": {
+            "Dog": "câine",
+            "Cat": "pisică",
+            "Other": "alt animal"
+        },
+        "postType": {
+            "Lost": "Pierdut",
+            "Found": "Găsit"
+        },
+        "organizationType": {
+            "NGO": "ONG pentru protecția animalelor",
+            "VeterinaryClinic": "Clinică veterinară"
+        },
+        "status": {
+            "Active": "Activ",
+            "Resolved": "Rezolvat"
+        },
+        "urgency": {
+            "Low": "Nu s-au observat semne urgente",
+            "Moderate": "Merită un consult veterinar",
+            "High": "Cere ajutor veterinar"
+        },
+        "reportReason": {
+            "IncorrectInformation": "Informații incorecte sau înșelătoare",
+            "Spam": "Spam",
+            "InappropriateContent": "Conținut nepotrivit",
+            "Other": "Altele"
+        },
+        "datePeriod": {
+            "Today": "Astăzi",
+            "Last7Days": "Ultimele 7 zile",
+            "Last30Days": "Ultimele 30 de zile"
+        }
+    },
+    "status": {
+        "badgeLost": "PIERDUT",
+        "badgeFound": "GĂSIT",
+        "badgeResolved": "REZOLVAT"
+    },
+    "time": {
+        "justNow": "Chiar acum",
+        "minutesAgo": "acum {{minutes}} min",
+        "hoursAgo": "acum {{hours}} h",
+        "daysAgo_one": "acum {{count}} zi",
+        "daysAgo_few": "acum {{count}} zile",
+        "daysAgo_other": "acum {{count}} de zile",
+        "dateTimeAt": "{{date}}, ora {{time}}",
+        "distanceAway": "la {{distance}}",
+        "meters": "{{value}} m",
+        "kilometers": "{{value}} km"
+    },
+    "openingHours": {
+        "Mon": "Lun",
+        "Tue": "Mar",
+        "Wed": "Mie",
+        "Thu": "Joi",
+        "Fri": "Vin",
+        "Sat": "Sâm",
+        "Sun": "Dum",
+        "Daily": "Zilnic",
+        "open24": "Non-stop"
+    },
+    "validation": {
+        "locationLost": "Spune-ne unde a fost văzut ultima dată animalul tău.",
+        "locationFound": "Spune-ne unde ai găsit animalul.",
+        "futureDate": "Data și ora nu pot fi în viitor.",
+        "descriptionTooLong": "Te rugăm să păstrezi descrierea sub {{max}} de caractere.",
+        "nameTooShort": "Numele trebuie să aibă cel puțin 2 caractere."
+    },
+    "errors": {
+        "generic": "Ceva nu a funcționat. Verifică conexiunea și încearcă din nou.",
+        "couldntLoad": "Nu am putut încărca conținutul",
+        "commentSendFailed": "Comentariul nu a putut fi trimis. Încearcă din nou.",
+        "signInRequiredComment": "Trebuie să fii autentificat pentru a comenta.",
+        "noReportToPublish": "Nu există niciun anunț de publicat.",
+        "azureNotConfigured": "Autentificarea Azure nu este configurată.",
+        "signInFailed": "Autentificarea a eșuat. Încearcă din nou.",
+        "sessionExpired": "Sesiunea a expirat.",
+        "backendMissing": "Lipsește adresa backend-ului. Setează EXPO_PUBLIC_API_URL în mobile/.env.",
+        "requestFailed": "Cererea a eșuat (HTTP {{status}})"
+    },
+    "home": {
+        "greeting": "Salut, {{name}}",
+        "fallbackName": "prietene",
+        "heading": "Anunțuri recente",
+        "searchPlaceholder": "Caută după nume, rasă, cuvânt cheie sau loc",
+        "loading": "Se încarcă anunțurile…",
+        "countFiltered_one": "{{count}} anunț corespunde filtrelor tale",
+        "countFiltered_few": "{{count}} anunțuri corespund filtrelor tale",
+        "countFiltered_other": "{{count}} de anunțuri corespund filtrelor tale",
+        "countNewest_one": "{{count}} anunț · cele mai noi primele",
+        "countNewest_few": "{{count}} anunțuri · cele mai noi primele",
+        "countNewest_other": "{{count}} de anunțuri · cele mai noi primele",
+        "emptyTitle": "Nu am găsit anunțuri",
+        "emptyFiltered": "Încearcă alt termen de căutare sau șterge filtrele.",
+        "emptyNone": "Nimeni nu a publicat încă un anunț."
+    },
+    "filters": {
+        "title": "Filtre",
+        "date": "Data",
+        "species": "Specie",
+        "location": "Locație sau zonă",
+        "locationPlaceholder": "Oraș sau cartier, ex. Timișoara",
+        "clear": "Șterge filtrele",
+        "apply": "Aplică"
+    },
+    "map": {
+        "searchPlaceholder": "Caută oraș, adresă, clinică sau anunț",
+        "goTo": "Mergi la „{{query}}”",
+        "suggestionPost": "{{type}}: {{name}} · {{location}}",
+        "placeNotFound": "Nu am găsit acel loc.",
+        "ngos": "ONG-uri",
+        "clinics": "Clinici",
+        "showMyLocation": "Arată locația mea",
+        "webNotice": "Harta interactivă este disponibilă în aplicația pentru iOS și Android."
+    },
+    "publish": {
+        "title": "Cu ce te putem ajuta?",
+        "subtitle": "Alege ce s-a întâmplat și te ghidăm printr-un anunț scurt.",
+        "lostTitle": "Mi-am pierdut animalul",
+        "lostText": "Spune comunității și vom căuta animale găsite care ar putea fi ale tale.",
+        "foundTitle": "Am găsit un animal",
+        "foundText": "Ajută stăpânul să-l găsească. Îți vom sugera și sfaturi de îngrijire, precum și ajutor din apropiere.",
+        "howItWorks": "Cum funcționează",
+        "steps": {
+            "describe": {
+                "title": "Descrie",
+                "text": "Adaugă o fotografie și detaliile pe care le știi."
+            },
+            "aiCheck": {
+                "title": "Verificare AI",
+                "text": "Căutăm posibile potriviri. Sunt doar sugestii."
+            },
+            "publish": {
+                "title": "Publică",
+                "text": "Stăpânii anunțurilor potrivite sunt notificați după ce publici."
+            }
+        }
+    },
+    "newReport": {
+        "draftKept": "Ciornă păstrată. Poți continua de unde ai rămas.",
+        "checkFields": "Te rugăm să verifici câmpurile evidențiate.",
+        "discard": "Renunță",
+        "discardTitle": "Renunți la acest anunț?",
+        "discardMessage": "Detaliile și fotografiile introduse vor fi șterse.",
+        "keepEditing": "Continuă editarea",
+        "stepDetails": "Detaliile anunțului",
+        "step": "Pasul {{step}} din {{total}} · {{label}}",
+        "stepA11y": "Pasul {{step}} din {{total}}: {{label}}",
+        "introLost": "Spune-ne ce știi. Majoritatea câmpurilor sunt opționale, dar cu cât oferi mai multe detalii, cu atât potrivirile sunt mai bune.",
+        "introFound": "Spune-ne ce vezi. Chiar și o fotografie și o locație sunt suficiente pentru început.",
+        "resultsTitle": "Rezultate AI",
+        "noReportTitle": "Niciun anunț în curs",
+        "noReportMessage": "Începe un anunț nou pentru a vedea sugestiile AI.",
+        "startReport": "Începe un anunț",
+        "publishFailed": "Nu am putut publica anunțul.",
+        "analysingTitle": "Se analizează anunțul…",
+        "analysingLost": "Comparăm detaliile și fotografiile tale cu animalele găsite.",
+        "analysingFound": "Verificăm anunțurile cu animale pierdute și analizăm fotografia.",
+        "analyseError": "Nu am putut analiza anunțul. Poți încerca din nou.",
+        "notice": "Acestea sunt sugestii, nu identificări confirmate. Deschide un anunț pentru a compara singur detaliile.",
+        "matchesSubtitleLost": "Animale găsite care ar putea fi animalul tău",
+        "matchesSubtitleFound": "Animale pierdute care ar putea fi acest animal",
+        "noMatches": "Momentan nu există potriviri probabile. Îți poți publica totuși anunțul, ca alții să îl poată găsi.",
+        "nearbyTitle": "Ajutor din apropiere",
+        "nearbySubtitle": "ONG-uri pentru protecția animalelor și clinici veterinare aflate lângă locul unde ai găsit animalul",
+        "noNearby": "Nu am găsit organizații în apropierea acestei locații.",
+        "footerNote": "Stăpânii anunțurilor potrivite sunt notificați doar după ce publici.",
+        "publishReport": "Publică anunțul",
+        "conditionTitle": "Raport despre starea animalului",
+        "conditionSubtitle": "Observații prudente din fotografie",
+        "suggestedCare": "Îngrijire recomandată",
+        "successTitle": "Anunțul tău este publicat",
+        "successLost": "Te vom anunța dacă apare o posibilă potrivire. Stăpânii anunțurilor similare au fost notificați.",
+        "successFound": "Îți mulțumim pentru ajutor. Stăpânii anunțurilor similare despre animale pierdute au fost notificați.",
+        "viewMyReport": "Vezi anunțul meu",
+        "backHome": "Înapoi acasă"
+    },
+    "form": {
+        "aboutAnimal": "Despre animal",
+        "species": "Specie",
+        "speciesIfKnown": "Specie, dacă o știi",
+        "speciesHint": "Alege „Altul” dacă nu ești sigur.",
+        "petName": "Numele animalului",
+        "petNamePlaceholder": "ex. Max",
+        "breed": "Rasă",
+        "breedIfKnown": "Rasă, dacă o știi",
+        "breedPlaceholder": "ex. Golden Retriever sau metis",
+        "colour": "Culoare",
+        "colourPlaceholder": "ex. Maro cu lăbuțe albe",
+        "identifying": "Semne distinctive",
+        "identifyingPlaceholder": "Zgardă, pete, cicatrici, microcip, comportament…",
+        "whereWhenLost": "Unde și când",
+        "whereWhenFound": "Unde și când l-ai găsit",
+        "locationLost": "Ultima locație în care a fost văzut",
+        "locationFound": "Locul în care a fost găsit",
+        "dateLost": "Data la care a fost văzut ultima dată",
+        "dateFound": "Data la care a fost găsit",
+        "timeLost": "Ora la care a fost văzut ultima dată",
+        "timeFound": "Ora la care a fost găsit",
+        "description": "Descriere suplimentară",
+        "descriptionPlaceholderLost": "Ce s-a întâmplat? Este animalul tău prietenos, timid sau are nevoie de medicamente?",
+        "descriptionPlaceholderFound": "Unde se află animalul acum? Cum s-a comportat?"
+    },
+    "location": {
+        "permissionTitle": "Este necesar accesul la locație",
+        "permissionMessage": "Permite accesul la locație din setările dispozitivului pentru a folosi poziția ta curentă.",
+        "unavailableTitle": "Nu am putut obține locația ta",
+        "unavailableMessage": "Verifică dacă serviciile de localizare sunt pornite și încearcă din nou.",
+        "currentLocation": "Locația curentă",
+        "selectedLocation": "Locația selectată",
+        "notFound": "Nu am găsit această adresă. Încearcă să plasezi un pin pe hartă.",
+        "searchHint": "Caută o adresă sau o zonă ori plasează un pin pe hartă.",
+        "placeholder": "ex. Piața Victoriei, Timișoara",
+        "pickOnMap": "Alege pe hartă",
+        "useMyLocation": "Folosește locația mea",
+        "pinPlaced": "Pin plasat pe hartă",
+        "webHint": "Selectarea pe hartă este disponibilă în aplicația mobilă.",
+        "mapHint": "Mută harta pentru a plasa pinul exact în locul potrivit.",
+        "useThisLocation": "Folosește această locație",
+        "openInMaps": "Deschide în Hărți",
+        "openInMapsA11y": "Deschide locația în Hărți",
+        "approximateNote": "Locul exact este ascuns din motive de siguranță. Zona umbrită este aproximativă.",
+        "approximateTitle": "Locație aproximativă",
+        "exactTitle": "Locație exactă",
+        "defaultMapLabel": "Anunț Reunio"
+    },
+    "photos": {
+        "label": "Fotografii",
+        "hint": "O fotografie clară și recentă ajută AI-ul nostru să găsească potriviri. Prima fotografie este cea principală.",
+        "cameraTitle": "Este necesar accesul la cameră",
+        "cameraMessage": "Permite accesul la cameră din setările dispozitivului pentru a face o fotografie.",
+        "addTitle": "Adaugă o fotografie",
+        "takePhoto": "Fă o fotografie",
+        "chooseFromLibrary": "Alege din galerie",
+        "main": "PRINCIPALĂ",
+        "remove": "Elimină fotografia",
+        "addPhoto": "Adaugă",
+        "addMore": "Adaugă încă"
+    },
+    "report": {
+        "unnamed": "{{species}} fără nume",
+        "locationUnspecified": "Locație nespecificată",
+        "cardA11y": "Anunț {{type}}: {{title}}",
+        "cardA11yResolved": "Anunț {{type}}: {{title}}, rezolvat",
+        "save": "Salvează anunțul",
+        "removeSaved": "Elimină din salvate",
+        "notFoundTitle": "Anunțul nu a fost găsit",
+        "notFoundMessage": "Este posibil să fi fost șters.",
+        "cantEditTitle": "Nu poți edita acest anunț",
+        "cantEditMessage": "Doar autorul poate edita un anunț.",
+        "updatedToast": "Anunț actualizat.",
+        "editReport": "Editează anunțul",
+        "editIntroLost": "Actualizează detaliile anunțului tău despre animalul pierdut. Fotografiile nu pot fi schimbate încă.",
+        "editIntroFound": "Actualizează detaliile anunțului tău despre animalul găsit. Fotografiile nu pot fi schimbate încă.",
+        "moreOptions": "Mai multe opțiuni",
+        "noPhoto": "Nicio fotografie",
+        "resolvedBanner": "Rezolvat. Acest anunț este păstrat în istoric.",
+        "resolvedBannerOn": "Rezolvat pe {{date}}. Acest anunț este păstrat în istoric.",
+        "authorYou": "{{name}} (tu)",
+        "published": "Publicat pe {{date}}",
+        "markResolved": "Marchează ca rezolvat",
+        "viewLocation": "Vezi locația",
+        "lastSeen": "Văzut ultima dată",
+        "foundAt": "Găsit la",
+        "dateTimeLost": "Data și ora ultimei observări",
+        "dateTimeFound": "Data și ora găsirii",
+        "descriptionTitle": "Descriere",
+        "locationTitle": "Locație",
+        "reportPost": "Raportează anunțul",
+        "reportTitle": "Raportează acest anunț",
+        "reportIntro": "De ce raportezi acest anunț? Raportarea ta este anonimă.",
+        "reportDetailsPlaceholder": "Adaugă detalii (opțional)",
+        "sendReport": "Trimite raportarea",
+        "reportThanks": "Mulțumim. Vom analiza această raportare.",
+        "reportFailed": "Nu am putut trimite raportarea. Încearcă din nou.",
+        "resolveTitle": "Marchezi ca rezolvat?",
+        "resolveMessage": "Anunțul va rămâne în istoricul tău, dar nu va mai apărea în listă, pe hartă sau în noile potriviri AI.",
+        "resolvedToast": "Anunț marcat ca rezolvat."
+    },
+    "comments": {
+        "title": "Comentarii",
+        "empty": "Încă nu sunt comentarii. Fii primul care ajută.",
+        "loadMore_one": "Încarcă încă {{count}} comentariu",
+        "loadMore_few": "Încarcă încă {{count}} comentarii",
+        "loadMore_other": "Încarcă încă {{count}} de comentarii",
+        "placeholder": "Scrie un comentariu...",
+        "writeA11y": "Scrie un comentariu",
+        "sendA11y": "Trimite comentariul",
+        "tooLong": "Comentariile pot avea cel mult {{max}} de caractere ({{current}})."
+    },
+    "organization": {
+        "notFound": "Organizația nu a fost găsită",
+        "address": "Adresă",
+        "openingHours": "Program",
+        "phone": "Telefon",
+        "website": "Site web",
+        "call": "Sună",
+        "directions": "Obține indicații",
+        "visitWebsite": "Vizitează site-ul",
+        "viewDetails": "Vezi detalii",
+        "callA11y": "Sună la {{name}}"
+    },
+    "notifications": {
+        "unreadPrefix": "Necitită.",
+        "unreadCount_one": "{{count}} necitită",
+        "unreadCount_few": "{{count}} necitite",
+        "unreadCount_other": "{{count}} de necitite",
+        "markAllRead": "Marchează tot ca citit",
+        "emptyTitle": "Nicio notificare încă",
+        "emptyMessage": "Aici vei afla despre posibile potriviri și actualizări ale anunțurilor tale.",
+        "mock": {
+            "possibleMatchTitle": "Posibilă potrivire pentru {{name}}",
+            "foundSmallDog": "Un nou anunț Găsit în {{place}} descrie un câine mic care s-ar putea potrivi cu anunțul tău.",
+            "foundOrangeCat": "Un anunț Găsit despre o pisică portocalie în {{place}} ar putea fi similar cu anunțul tău. Deschide-l pentru a compara.",
+            "newCommentTitle": "Comentariu nou la {{name}}",
+            "newCommentMessage": "{{author}} a comentat: „{{excerpt}}”",
+            "resolvedTitle": "Anunțul pentru {{name}} a fost rezolvat",
+            "resolvedMessage": "Ai marcat acest anunț ca rezolvat. Rămâne în istoricul tău."
+        }
+    },
+    "account": {
+        "myReports": "Anunțurile mele",
+        "saved": "Salvate",
+        "settings": "Setări",
+        "privacy": "Confidențialitate și termeni",
+        "editProfile": "Editează profilul",
+        "logout": "Deconectare",
+        "logoutTitle": "Te deconectezi?",
+        "logoutMessage": "Va trebui să te autentifici din nou pentru a publica anunțuri și a-ți vedea notificările.",
+        "changePhoto": "Schimbă fotografia",
+        "displayName": "Nume afișat",
+        "displayNameHint": "Afișat pe anunțurile și comentariile tale.",
+        "email": "E-mail",
+        "emailHint": "Gestionat de contul tău Microsoft.",
+        "profileUpdated": "Profil actualizat.",
+        "defaultName": "Utilizator Reunio",
+        "profilePhotoA11y": "Fotografie de profil: {{name}}"
+    },
+    "myReports": {
+        "total": "{{count}} în total",
+        "resolvedNote": "Rezolvat · păstrat în istoric",
+        "emptyTitle": "Niciun anunț încă",
+        "emptyActive": "Niciun anunț activ",
+        "emptyResolved": "Niciun anunț rezolvat",
+        "emptyMessage": "Anunțurile pe care le publici vor apărea aici.",
+        "publishCta": "Publică un anunț"
+    },
+    "saved": {
+        "count_one": "{{count}} salvat",
+        "count_few": "{{count}} salvate",
+        "count_other": "{{count}} salvate",
+        "emptyTitle": "Nimic salvat încă",
+        "emptyMessage": "Atinge marcajul de pe un anunț pentru a-l păstra aici.",
+        "browse": "Răsfoiește anunțurile"
+    },
+    "settings": {
+        "language": "Limbă",
+        "languages": {
+            "en": "English",
+            "ro": "Română"
+        },
+        "inAppNotifications": "Notificări în aplicație",
+        "possibleMatches": {
+            "description": "Când un anunț nou s-ar putea potrivi cu unul dintre ale tale."
+        },
+        "reportUpdates": {
+            "title": "Actualizări ale anunțurilor",
+            "description": "Modificări ale propriilor tale anunțuri."
+        },
+        "activity": {
+            "title": "Activitate",
+            "description": "Comentarii la anunțurile tale."
+        },
+        "pushNote": "Notificările push vor fi disponibile într-o versiune viitoare."
+    },
+    "signIn": {
+        "tagline": "Ajutăm animalele pierdute să-și găsească drumul spre casă.",
+        "highlightReport": "Publică un anunț despre un animal pierdut sau găsit în câteva minute",
+        "highlightAi": "AI-ul sugerează posibile potriviri din anunțurile existente",
+        "highlightMap": "Vezi anunțuri, adăposturi și veterinari pe harta României",
+        "signIn": "Autentificare",
+        "createAccount": "Creează cont",
+        "azureMissingTitle": "Autentificarea Azure nu este configurată încă",
+        "azureMissingText": "Adaugă valorile EXPO_PUBLIC_AZURE_* în mobile/.env pentru a activa autentificarea și crearea contului. Până atunci poți explora aplicația cu date de exemplu.",
+        "demo": "Continuă cu contul demo",
+        "legal": "Continuând, ești de acord cu Termenii și cu Politica de confidențialitate."
+    },
+    "privacy": {
+        "collect": {
+            "title": "Ce date colectăm",
+            "body": "Numele și adresa de e-mail din contul tău Reunio, anunțurile și comentariile pe care le publici și fotografiile pe care le încarci. Locația dispozitivului este folosită doar atunci când o soliciți, de exemplu pentru a centra harta."
+        },
+        "visibility": {
+            "title": "Cine îți poate vedea informațiile",
+            "body": "Anunțurile, fotografiile, comentariile și numele tău afișat sunt vizibile pentru ceilalți utilizatori Reunio. Adresa ta de e-mail nu este afișată niciodată altor persoane. Din motive de siguranță, locațiile exacte pot fi afișate ca zonă aproximativă."
+        },
+        "ai": {
+            "title": "Cum este folosită inteligența artificială",
+            "body": "Fotografiile și detaliile anunțului sunt analizate pentru a sugera posibile potriviri și observații prudente, fără caracter medical. Sugestiile nu sunt niciodată identificări confirmate, iar tu decizi ce publici."
+        },
+        "notifications": {
+            "title": "Notificări",
+            "body": "Stăpânii anunțurilor similare sunt notificați doar după ce publici un anunț. Poți modifica preferințele de notificare din Setări."
+        },
+        "guidelines": {
+            "title": "Regulile comunității",
+            "body": "Oferă informații corecte, fii respectuos în comentarii și nu publica niciodată date de contact private. Poți raporta anunțurile înșelătoare, spam sau nepotrivite."
+        },
+        "choices": {
+            "title": "Opțiunile tale",
+            "body": "Îți poți edita sau marca drept rezolvate anunțurile oricând. Pentru ștergerea contului și a datelor, contactează suportul de pe adresa de e-mail a contului."
+        },
+        "lastUpdated": "Reunio · Ultima actualizare: octombrie 2026"
+    },
+    "ai": {
+        "matchReasons": {
+            "sameSpecies": "Aceeași specie ({{species}})",
+            "similarBreed": "Rasă similară",
+            "similarColouring": "Culoare similară",
+            "overlappingDetails": "Semne distinctive comune",
+            "veryClose": "Raportat foarte aproape",
+            "sameArea": "Raportat în aceeași zonă",
+            "similarTimeframe": "Interval de timp similar"
+        },
+        "observations": {
+            "alertStanding": "În fotografie, animalul pare alert și stă în picioare.",
+            "coatClean": "Blana pare destul de curată și îngrijită.",
+            "noVisibleWounds": "Nu se văd răni evidente în fotografia încărcată.",
+            "noPhoto": "Nu a fost încărcată nicio fotografie, deci nu există observații vizuale.",
+            "concerningDescription": "Descrierea ta menționează semne care ar putea necesita atenție (rănire, slăbiciune sau suferință)."
+        },
+        "careRecommendations": {
+            "concerning": "Menține animalul calm, la căldură și într-un loc liniștit și contactează un medic veterinar cât mai curând posibil. Evită să îi dai mâncare sau medicamente până nu ai vorbit cu un specialist.",
+            "routine": "Oferă-i apă proaspătă și un loc liniștit și călduros. Verifică dacă are microcip sau medalion de identificare și roagă un medic veterinar să scaneze microcipul. Evită să îi dai mâncare sau medicamente destinate oamenilor."
+        },
+        "disclaimers": {
+            "PHOTO_BASED_OBSERVATIONS_ONLY": "Aceste observații provin dintr-o fotografie și nu pot stabili starea de sănătate a unui animal. Nu reprezintă un diagnostic medical. Dacă ai dubii, întreabă un medic veterinar."
+        }
+    }
+}
