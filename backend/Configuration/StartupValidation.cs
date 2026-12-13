@@ -19,7 +19,6 @@ public static class StartupValidation
     /// </summary>
     public static IReadOnlySet<Type> PendingServices { get; } = new HashSet<Type>
     {
-        typeof(IMapService),
         typeof(IUserService),
     };
 

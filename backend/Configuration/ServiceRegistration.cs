@@ -51,7 +51,10 @@ public static class ServiceRegistration
         // by CommentService. Needs PostMapper (the posts on each notification).
         services.AddScoped<INotificationService, NotificationService>();
 
-        // NOT registered yet (no implementation): IMapService, IUserService.
+        // Markers in the visible map area. Needs PostMapper (blur and photo read URLs).
+        services.AddScoped<IMapService, MapService>();
+
+        // NOT registered yet (no implementation): IUserService.
 
         return services;
     }

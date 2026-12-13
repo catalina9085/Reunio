@@ -253,6 +253,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICommentService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(INotificationService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IMapService));
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
     }
 
@@ -264,10 +265,11 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(typeof(IPostService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(ICommentService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(INotificationService), StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(IMapService), StartupValidation.PendingServices);
 
         // What is still missing, exactly: the services that have no implementation yet.
         Assert.Equivalent(
-            new[] { typeof(IMapService), typeof(IUserService) },
+            new[] { typeof(IUserService) },
             StartupValidation.PendingServices);
     }
 
@@ -291,6 +293,53 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.Same(first, scope.ServiceProvider.GetRequiredService<ICommentService>());
         using var other = app.Services.CreateScope();
         Assert.NotSame(first, other.ServiceProvider.GetRequiredService<ICommentService>());
+    }
+
+    [Fact]
+    public async Task The_map_service_is_registered_as_a_scoped_service()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        var registration = Assert.Single(builder.Services, descriptor => descriptor.ServiceType == typeof(IMapService));
+        Assert.Equal(typeof(MapService), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        await using var app = builder.Build();
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<IMapService>());
+
+        using var scope = app.Services.CreateScope();
+        var first = scope.ServiceProvider.GetRequiredService<IMapService>();
+        Assert.IsType<MapService>(first);
+        Assert.Same(first, scope.ServiceProvider.GetRequiredService<IMapService>());
+        using var other = app.Services.CreateScope();
+        Assert.NotSame(first, other.ServiceProvider.GetRequiredService<IMapService>());
+    }
+
+    [Fact]
+    public async Task The_map_controller_is_created_by_the_real_container_with_the_real_map_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+
+        var controller = ActivatorUtilities.CreateInstance<Reunio.Api.Controllers.MapController>(scope.ServiceProvider);
+
+        Assert.NotNull(controller);
+        Assert.DoesNotContain(
+            StartupValidation.FindControllerDependencyGaps(app.Services),
+            gap => gap.Controller == typeof(Reunio.Api.Controllers.MapController));
+    }
+
+    [Fact]
+    public async Task Removing_the_map_service_makes_startup_fail_because_it_is_no_longer_pending()
+    {
+        await using var app = BuildApp(Environments.Development, services => services.RemoveAll<IMapService>());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => app.Services.ValidateControllerDependencies(app.Logger));
+
+        Assert.Contains("MapController", failure.Message);
+        Assert.Contains(nameof(IMapService), failure.Message);
     }
 
     [Fact]
@@ -399,6 +448,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.CommentsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.NotificationsController));
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.MapController));
     }
 
     [Fact]
