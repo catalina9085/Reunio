@@ -99,6 +99,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.IsType<OrganizationService>(services.GetRequiredService<IOrganizationService>());
         Assert.IsType<PostAnalysisService>(services.GetRequiredService<IPostAnalysisService>());
         Assert.IsType<PostService>(services.GetRequiredService<IPostService>());
+        Assert.IsType<CommentService>(services.GetRequiredService<ICommentService>());
         Assert.NotNull(services.GetRequiredService<PostMapper>());
         Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
         Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
@@ -249,6 +250,7 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostAnalysisService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IOrganizationService));
         Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostService));
+        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICommentService));
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
     }
 
@@ -258,11 +260,60 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(typeof(IOrganizationService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostAnalysisService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostService), StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(ICommentService), StartupValidation.PendingServices);
 
         // What is still missing, exactly: the services that have no implementation yet.
         Assert.Equivalent(
-            new[] { typeof(ICommentService), typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
+            new[] { typeof(INotificationService), typeof(IMapService), typeof(IUserService) },
             StartupValidation.PendingServices);
+    }
+
+    [Fact]
+    public async Task The_comment_service_is_registered_as_a_scoped_service()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        var registration = Assert.Single(builder.Services, descriptor => descriptor.ServiceType == typeof(ICommentService));
+        Assert.Equal(typeof(CommentService), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        await using var app = builder.Build();
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<ICommentService>());
+
+        using var scope = app.Services.CreateScope();
+        var first = scope.ServiceProvider.GetRequiredService<ICommentService>();
+        Assert.IsType<CommentService>(first);
+        Assert.Same(first, scope.ServiceProvider.GetRequiredService<ICommentService>());
+        using var other = app.Services.CreateScope();
+        Assert.NotSame(first, other.ServiceProvider.GetRequiredService<ICommentService>());
+    }
+
+    [Fact]
+    public async Task The_comments_controller_is_created_by_the_real_container_with_the_real_comment_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+
+        var controller = ActivatorUtilities.CreateInstance<Reunio.Api.Controllers.CommentsController>(scope.ServiceProvider);
+
+        Assert.NotNull(controller);
+        Assert.DoesNotContain(
+            StartupValidation.FindControllerDependencyGaps(app.Services),
+            gap => gap.Controller == typeof(Reunio.Api.Controllers.CommentsController));
+    }
+
+    [Fact]
+    public async Task Removing_the_comment_service_makes_startup_fail_because_it_is_no_longer_pending()
+    {
+        // Strict validation is intact: a controller dependency that is neither registered nor pending stops startup.
+        await using var app = BuildApp(Environments.Development, services => services.RemoveAll<ICommentService>());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => app.Services.ValidateControllerDependencies(app.Logger));
+
+        Assert.Contains("CommentsController", failure.Message);
+        Assert.Contains(nameof(ICommentService), failure.Message);
     }
 
     [Fact]
@@ -296,6 +347,7 @@ public sealed class DependencyInjectionTests : IDisposable
 
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.OrganizationsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.PostsController));
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.CommentsController));
     }
 
     [Fact]

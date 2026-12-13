@@ -43,7 +43,10 @@ public static class ServiceRegistration
         // Feed, details, my posts, saved posts, edit, resolve, save/unsave and report. Needs PostMapper (blob read URLs).
         services.AddScoped<IPostService, PostService>();
 
-        // NOT registered yet (no implementation): ICommentService, INotificationService, IMapService, IUserService.
+        // Comments of a post: chronological list and add. Needs PostMapper (the author's photo read URL).
+        services.AddScoped<ICommentService, CommentService>();
+
+        // NOT registered yet (no implementation): INotificationService, IMapService, IUserService.
 
         return services;
     }
