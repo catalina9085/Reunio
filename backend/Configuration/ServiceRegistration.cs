@@ -51,7 +51,7 @@ public static class ServiceRegistration
         // by CommentService. Needs PostMapper (the posts on each notification).
         services.AddScoped<INotificationService, NotificationService>();
 
-        // Markers in the visible map area. Needs PostMapper (blur and photo read URLs).
+        // Markers in the visible map area. Needs PostMapper (photo read URLs).
         services.AddScoped<IMapService, MapService>();
 
         // Own profile: read, edit (display name and photo), notification preferences, and account

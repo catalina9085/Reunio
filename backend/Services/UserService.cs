@@ -31,8 +31,8 @@ namespace Reunio.Api.Services;
 ///    reports stay, still attributed to the anonymized author. Other people's bookmarks and notifications
 ///    are not touched. The profile blob is deleted afterwards, best effort: a storage failure does not
 ///    undo the anonymization and does not fail the request.
-///  - Photos are checked with <see cref="PhotoRules"/> (signature, not the client's content type) and stored
-///    under a generated name. The previous blob is deleted only after the new name is committed.
+///  - Photos are checked with <see cref="PhotoRules"/> (signature, not the client's content type), sanitized
+///    once, and stored under a generated name. The previous blob is deleted only after the new name is committed.
 /// </summary>
 public sealed class UserService(
     ReunioDbContext db,
@@ -72,10 +72,10 @@ public sealed class UserService(
             throw new BadRequestException(PhotoConflictMessage);
         }
 
-        string? contentType = null;
+        PreparedPhoto? prepared = null;
         if (profileImage is not null)
         {
-            contentType = await ValidatePhotoAsync(profileImage, cancellationToken);
+            prepared = await ValidatePhotoAsync(profileImage, cancellationToken);
         }
 
         var user = await LoadTrackedAsync(userId, cancellationToken);
@@ -84,10 +84,10 @@ public sealed class UserService(
 
         try
         {
-            if (contentType is not null)
+            if (prepared is not null)
             {
-                uploadedBlob = NewBlobName(user.Id, contentType);
-                await UploadPhotoAsync(uploadedBlob, profileImage!, contentType, cancellationToken);
+                uploadedBlob = NewBlobName(user.Id, prepared.ContentType);
+                await UploadPhotoAsync(uploadedBlob, prepared, cancellationToken);
                 user.ProfileImageBlobName = uploadedBlob;
             }
             else if (request.RemoveProfileImage)
@@ -204,7 +204,7 @@ public sealed class UserService(
 
     // ---------- Profile photo ----------
 
-    private async Task<string> ValidatePhotoAsync(IFormFile profileImage, CancellationToken cancellationToken)
+    private async Task<PreparedPhoto> ValidatePhotoAsync(IFormFile profileImage, CancellationToken cancellationToken)
     {
         var inspection = await PhotoRules.InspectAsync([profileImage], storageOptions.Value, cancellationToken);
         if (inspection.Errors.Count > 0)
@@ -213,17 +213,17 @@ public sealed class UserService(
                 string.Join(' ', inspection.Errors).Replace("Photo 1", "The profile photo", StringComparison.Ordinal));
         }
 
-        return inspection.Photos[0].ContentType;
+        return inspection.Photos[0];
     }
 
     private async Task UploadPhotoAsync(
-        string blobName, IFormFile profileImage, string contentType, CancellationToken cancellationToken)
+        string blobName, PreparedPhoto photo, CancellationToken cancellationToken)
     {
         try
         {
-            await using var stream = profileImage.OpenReadStream();
+            await using var stream = new MemoryStream(photo.Bytes, writable: false);
             await blobs.UploadAsync(
-                BlobContainerKind.ProfileImages, blobName, stream, contentType, cancellationToken);
+                BlobContainerKind.ProfileImages, blobName, stream, photo.ContentType, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

@@ -62,9 +62,9 @@ public sealed class PostAnalysisService(
         // 2. Candidates come from the database, never from the client or the AI.
         var candidates = await FindCandidatesAsync(userId, form, cancellationToken);
 
-        // 3. Stage the photos under drafts/. They are promoted on publish and expire otherwise.
+        // 3. Stage the sanitized photos under drafts/. They are promoted on publish and expire otherwise.
         var analysisId = Guid.NewGuid();
-        var staged = await StagePhotosAsync(userId, analysisId, photos, inspection.Photos, cancellationToken);
+        var staged = await StagePhotosAsync(userId, analysisId, inspection.Photos, cancellationToken);
 
         // 4. Ask the AI. A Lost report with no candidates has nothing to analyze.
         var isAiAvailable = true;
@@ -133,7 +133,17 @@ public sealed class PostAnalysisService(
     {
         var matching = matchingOptions.Value;
         var opposite = PostFormRules.Opposite(form.Type);
-        var box = GeoMath.BoundingBox(form.Latitude, form.Longitude, matching.CandidateRadiusKm);
+        var radiusKm = matching.CandidateRadiusKm;
+        var box = GeoMath.BoundingBox(form.Latitude, form.Longitude, radiusKm);
+
+        // Captured as locals so the haversine below is one SQL predicate, applied before TOP.
+        // Same formula as GeoMath.HaversineKm. The clamp is a CASE, because Math.Min does not translate here.
+        var originLat = form.Latitude;
+        var originLon = form.Longitude;
+        var degreesToRadians = Math.PI / 180d;
+        var halfDegree = degreesToRadians / 2d;
+        var cosOrigin = Math.Cos(originLat * degreesToRadians);
+        var earthRadiusKm = GeoMath.EarthRadiusKm;
 
         var query = db.Posts
             .AsNoTracking()
@@ -151,24 +161,33 @@ public sealed class PostAnalysisService(
             query = query.Where(post => post.Species == form.Species || post.Species == AnimalSpecies.Unknown);
         }
 
-        var posts = await query
+        // The box contains the circle. Drop the corners here, then keep the newest eligible posts.
+        // Taking first and filtering afterwards lets a newer corner post consume a slot.
+        return await query
+            .Where(post => 2d * earthRadiusKm * Math.Asin(
+                Math.Sqrt(
+                    Math.Sin((post.Latitude - originLat) * halfDegree) * Math.Sin((post.Latitude - originLat) * halfDegree)
+                    + cosOrigin * Math.Cos(post.Latitude * degreesToRadians)
+                        * Math.Sin((post.Longitude - originLon) * halfDegree)
+                        * Math.Sin((post.Longitude - originLon) * halfDegree))
+                > 1d
+                    ? 1d
+                    : Math.Sqrt(
+                        Math.Sin((post.Latitude - originLat) * halfDegree) * Math.Sin((post.Latitude - originLat) * halfDegree)
+                        + cosOrigin * Math.Cos(post.Latitude * degreesToRadians)
+                            * Math.Sin((post.Longitude - originLon) * halfDegree)
+                            * Math.Sin((post.Longitude - originLon) * halfDegree)))
+                <= radiusKm)
             .OrderByDescending(post => post.CreatedAt)
             .ThenByDescending(post => post.Id)
             .Take(matching.MaxCandidates)
             .ToListAsync(cancellationToken);
-
-        // The box contains the circle; trim the corners with the exact distance.
-        return posts
-            .Where(post => GeoMath.HaversineKm(form.Latitude, form.Longitude, post.Latitude, post.Longitude)
-                           <= matching.CandidateRadiusKm)
-            .ToList();
     }
 
     private async Task<List<StagedPhoto>> StagePhotosAsync(
         Guid userId,
         Guid analysisId,
-        IReadOnlyList<IFormFile> photos,
-        IReadOnlyList<PhotoFingerprint> fingerprints,
+        IReadOnlyList<PreparedPhoto> photos,
         CancellationToken cancellationToken)
     {
         var storage = storageOptions.Value;
@@ -179,14 +198,15 @@ public sealed class PostAnalysisService(
         {
             for (var index = 0; index < photos.Count; index++)
             {
-                var fingerprint = fingerprints[index];
-                var blobName = $"{prefix}{index}{PhotoRules.ExtensionFor(fingerprint.ContentType)}";
+                var photo = photos[index];
+                var blobName = $"{prefix}{index}{PhotoRules.ExtensionFor(photo.ContentType)}";
 
-                await using var stream = photos[index].OpenReadStream();
-                await blobs.UploadAsync(BlobContainerKind.PostImages, blobName, stream, fingerprint.ContentType, cancellationToken);
+                // The bytes were sanitized once, in PhotoRules. Uploading them again does not re-encode.
+                await using var stream = new MemoryStream(photo.Bytes, writable: false);
+                await blobs.UploadAsync(BlobContainerKind.PostImages, blobName, stream, photo.ContentType, cancellationToken);
 
-                // The fingerprint is what lets publish prove it carries exactly these photos.
-                staged.Add(new StagedPhoto(blobName, fingerprint.ContentType, index, fingerprint.Length, fingerprint.Sha256));
+                // The fingerprint is of those sanitized bytes, so publish can prove it carries the same photos.
+                staged.Add(new StagedPhoto(blobName, photo.ContentType, index, photo.Length, photo.Sha256));
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

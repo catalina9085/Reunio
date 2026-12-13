@@ -389,7 +389,7 @@ public sealed class UserServiceTests(DatabaseFixture database) : IClassFixture<D
         var (bytes, extension) = kind switch
         {
             "png" => (TestFiles.Png(2), ".png"),
-            "webp" => (WebP(3), ".webp"),
+            "webp" => (TestFiles.WebP(3), ".webp"),
             _ => (TestFiles.Jpeg(1), ".jpg"),
         };
         var externalId = $"oid-{Guid.NewGuid():N}";
@@ -420,8 +420,25 @@ public sealed class UserServiceTests(DatabaseFixture database) : IClassFixture<D
         Assert.EndsWith(extension, row.ProfileImageBlobName, StringComparison.Ordinal);
         Assert.DoesNotContain("..", row.ProfileImageBlobName, StringComparison.Ordinal);
         Assert.Equal($"https://blobs.test/ProfileImages/{row.ProfileImageBlobName}", profile.ProfileImageUrl);
-        Assert.Equal(bytes, _blobs.Blobs[row.ProfileImageBlobName]);
+        Assert.Equal(await TestFiles.SanitizedAsync(bytes), _blobs.Blobs[row.ProfileImageBlobName]);
         Assert.False(_blobs.Blobs.ContainsKey(OldPhoto));
+    }
+
+    [Fact]
+    public async Task A_profile_photo_is_sanitized_once_and_loses_its_gps_metadata()
+    {
+        var user = await NewUserAsync();
+        var original = TestImageMetadata.WithGps(TestFiles.Jpeg(6));
+        var upload = new OneShotFormFile(original, fileName: "camera.jpg", contentType: "application/octet-stream");
+
+        var profile = await Service().UpdateProfileAsync(user.Id, Rename("Maria"), upload, CancellationToken.None);
+
+        var row = await ReloadAsync(user.Id);
+        Assert.NotNull(profile.ProfileImageUrl);
+        Assert.EndsWith(".jpg", row.ProfileImageBlobName, StringComparison.Ordinal);
+        var stored = _blobs.Blobs[row.ProfileImageBlobName!];
+        Assert.Equal(await TestFiles.SanitizedAsync(original), stored);
+        Assert.True(stored.AsSpan().IndexOf("Exif\0\0"u8) < 0);
     }
 
     [Fact]
@@ -910,13 +927,6 @@ public sealed class UserServiceTests(DatabaseFixture database) : IClassFixture<D
             CreatedAt = _time.Now,
         });
         await db.SaveChangesAsync();
-    }
-
-    private static byte[] WebP(int seed)
-    {
-        var payload = new byte[32];
-        new Random(seed).NextBytes(payload);
-        return [0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, .. payload];
     }
 
     private static void AssertNoPrivateGraphs(CommandCounter counter)

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,6 +17,7 @@ using Reunio.Api.Models.Entities;
 using Reunio.Api.Models.Enums;
 using Reunio.Api.Services;
 using Reunio.Api.Services.Analysis;
+using Reunio.Api.Integrations.AI;
 using Reunio.Api.Services.Interfaces;
 using DevelopmentAI = Reunio.Api.Integrations.AI.FakeAIClient;
 
@@ -76,6 +79,10 @@ public sealed class AnalysisPipelineTests(DatabaseFixture database) : IClassFixt
 
     /// <summary>The application's container for Development (what Program.cs builds), on the test database.</summary>
     private ServiceProvider Build(FakeAIMode mode = FakeAIMode.Deterministic, params (string Key, string Value)[] settings)
+        => Build(mode, ai: null, interceptor: null, settings);
+
+    private ServiceProvider Build(
+        FakeAIMode mode, IAIClient? ai, IInterceptor? interceptor, params (string Key, string Value)[] settings)
     {
         var values = new Dictionary<string, string?>
         {
@@ -95,11 +102,21 @@ public sealed class AnalysisPipelineTests(DatabaseFixture database) : IClassFixt
         services.AddLogging();
         services.AddSingleton<IHostEnvironment>(environment);
         services.AddDbContext<ReunioDbContext>(options =>
-            options.UseSqlServer(database.ConnectionString, sql => sql.EnableRetryOnFailure()));
+        {
+            options.UseSqlServer(database.ConnectionString, sql => sql.EnableRetryOnFailure());
+            if (interceptor is not null)
+            {
+                options.AddInterceptors(interceptor);
+            }
+        });
         services.AddReunioApplicationServices(configuration);
         services.AddReunioIntegrations(configuration, environment);
         // Keys in memory instead of the user's profile folder.
         services.Replace(ServiceDescriptor.Singleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider()));
+        if (ai is not null)
+        {
+            services.Replace(ServiceDescriptor.Singleton<IAIClient>(ai));
+        }
 
         _provider?.Dispose();
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -127,8 +144,10 @@ public sealed class AnalysisPipelineTests(DatabaseFixture database) : IClassFixt
 
     private async Task<Post> AddPostAsync(
         User author, PostType type, AnimalSpecies species, string? breed = null,
-        double? latitude = null, double? longitude = null, PostStatus status = PostStatus.Active)
+        double? latitude = null, double? longitude = null, PostStatus status = PostStatus.Active,
+        DateTimeOffset? createdAt = null)
     {
+        var created = createdAt ?? DateTimeOffset.UtcNow;
         var post = new Post
         {
             AuthorId = author.Id,
@@ -138,9 +157,11 @@ public sealed class AnalysisPipelineTests(DatabaseFixture database) : IClassFixt
             Breed = breed,
             Latitude = latitude ?? BucharestLat,
             Longitude = longitude ?? BucharestLon,
-            IncidentAt = DateTimeOffset.UtcNow.AddDays(-1),
+            IncidentAt = created.AddDays(-1),
             Status = status,
-            ResolvedAt = status == PostStatus.Resolved ? DateTimeOffset.UtcNow : null,
+            ResolvedAt = status == PostStatus.Resolved ? created : null,
+            CreatedAt = created,
+            UpdatedAt = created,
         };
 
         await using var db = database.NewContext();
@@ -440,5 +461,155 @@ public sealed class AnalysisPipelineTests(DatabaseFixture database) : IClassFixt
         Assert.Equal(owner.Id, notification.RecipientId);
         Assert.Equal(existing.Id, notification.RelatedPostId);
         Assert.All(StagedFiles(), file => Assert.Contains($"{Path.DirectorySeparatorChar}posts{Path.DirectorySeparatorChar}", file));
+    }
+
+    // ---------- Candidate selection: radius before the limit ----------
+
+    [Fact]
+    public async Task Newer_posts_outside_the_radius_do_not_displace_eligible_posts()
+    {
+        var recorder = new RecordingAi();
+        var sql = new SqlCapture();
+        var provider = Build(FakeAIMode.Deterministic, recorder, sql,
+            ("Matching:CandidateRadiusKm", "10"),
+            ("Matching:MaxCandidates", "2"));
+        var analyst = await NewUserAsync();
+        var other = await NewUserAsync();
+        var now = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var inside = await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: now.AddHours(-5));
+        var northEast = Corner(10, east: true);
+        var northWest = Corner(10, east: false);
+        var newerEast = await AddPostAsync(
+            other, PostType.Lost, AnimalSpecies.Dog, "Labrador", northEast.Latitude, northEast.Longitude, createdAt: now.AddHours(-1));
+        var newestWest = await AddPostAsync(
+            other, PostType.Lost, AnimalSpecies.Dog, "Labrador", northWest.Latitude, northWest.Longitude, createdAt: now);
+
+        await AnalyzeAsync(provider, analyst.Id, FoundDogAt(BucharestLat, BucharestLon), 1);
+
+        Assert.Equal([inside.Id], recorder.CandidateIds);
+        Assert.DoesNotContain(newerEast.Id, recorder.CandidateIds);
+        Assert.DoesNotContain(newestWest.Id, recorder.CandidateIds);
+        Assert.Contains(sql.Commands, command =>
+            command.Contains("ASIN(", StringComparison.OrdinalIgnoreCase)
+            && (command.Contains("TOP(", StringComparison.OrdinalIgnoreCase)
+                || command.Contains("FETCH NEXT", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public async Task The_candidate_limit_keeps_the_newest_posts_inside_the_radius()
+    {
+        var recorder = new RecordingAi();
+        var provider = Build(FakeAIMode.Deterministic, recorder, interceptor: null,
+            ("Matching:CandidateRadiusKm", "10"),
+            ("Matching:MaxCandidates", "2"));
+        var analyst = await NewUserAsync();
+        var other = await NewUserAsync();
+        var now = new DateTimeOffset(2026, 6, 2, 12, 0, 0, TimeSpan.Zero);
+        var oldest = await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: now.AddHours(-3));
+        var middle = await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: now.AddHours(-2));
+        var newestInside = await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: now.AddHours(-1));
+        var outside = Corner(10, east: true);
+        var newestOutside = await AddPostAsync(
+            other, PostType.Lost, AnimalSpecies.Dog, "Labrador", outside.Latitude, outside.Longitude, createdAt: now);
+
+        await AnalyzeAsync(provider, analyst.Id, FoundDogAt(BucharestLat, BucharestLon), 1);
+
+        Assert.Equal([newestInside.Id, middle.Id], recorder.CandidateIds);
+        Assert.DoesNotContain(oldest.Id, recorder.CandidateIds);
+        Assert.DoesNotContain(newestOutside.Id, recorder.CandidateIds);
+    }
+
+    [Fact]
+    public async Task Candidates_are_ordered_newest_first_with_a_stable_id_tie_break()
+    {
+        var recorder = new RecordingAi();
+        var provider = Build(FakeAIMode.Deterministic, recorder, interceptor: null,
+            ("Matching:CandidateRadiusKm", "10"),
+            ("Matching:MaxCandidates", "5"));
+        var analyst = await NewUserAsync();
+        var other = await NewUserAsync();
+        var tiedAt = new DateTimeOffset(2026, 6, 3, 12, 0, 0, TimeSpan.Zero);
+        await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: tiedAt);
+        await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: tiedAt);
+        var newest = await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: tiedAt.AddHours(2));
+
+        await AnalyzeAsync(provider, analyst.Id, FoundDogAt(BucharestLat, BucharestLon), 1);
+        var first = recorder.CandidateIds.ToList();
+        await AnalyzeAsync(provider, analyst.Id, FoundDogAt(BucharestLat, BucharestLon), 1);
+
+        Assert.Equal(first, recorder.CandidateIds);
+        await using var db = database.NewContext();
+        var expected = await db.Posts.AsNoTracking()
+            .Where(post => post.AuthorId == other.Id)
+            .OrderByDescending(post => post.CreatedAt)
+            .ThenByDescending(post => post.Id)
+            .Select(post => post.Id)
+            .ToListAsync();
+        Assert.Equal(expected, first);
+        Assert.Equal(newest.Id, first[0]);
+    }
+
+    [Fact]
+    public async Task Candidate_selection_still_applies_the_existing_filters()
+    {
+        var recorder = new RecordingAi();
+        var provider = Build(FakeAIMode.Deterministic, recorder, interceptor: null,
+            ("Matching:CandidateRadiusKm", "10"),
+            ("Matching:MaxCandidates", "30"));
+        var analyst = await NewUserAsync();
+        var other = await NewUserAsync();
+        var now = new DateTimeOffset(2026, 6, 4, 12, 0, 0, TimeSpan.Zero);
+        var match = await AddPostAsync(other, PostType.Found, AnimalSpecies.Dog, "Labrador", createdAt: now);
+        var unknown = await AddPostAsync(other, PostType.Found, AnimalSpecies.Unknown, createdAt: now.AddMinutes(-1));
+        await AddPostAsync(other, PostType.Found, AnimalSpecies.Cat, "Labrador", createdAt: now);
+        await AddPostAsync(other, PostType.Lost, AnimalSpecies.Dog, "Labrador", createdAt: now);
+        await AddPostAsync(other, PostType.Found, AnimalSpecies.Dog, "Labrador", status: PostStatus.Resolved, createdAt: now);
+        await AddPostAsync(analyst, PostType.Found, AnimalSpecies.Dog, "Labrador", createdAt: now);
+        await AddPostAsync(other, PostType.Found, AnimalSpecies.Dog, "Labrador", latitude: 46.7712, longitude: 23.6236, createdAt: now);
+        var outside = Corner(10, east: false);
+        await AddPostAsync(
+            other, PostType.Found, AnimalSpecies.Dog, "Labrador", outside.Latitude, outside.Longitude, createdAt: now.AddHours(1));
+
+        await AnalyzeAsync(provider, analyst.Id, LostDogAt(BucharestLat, BucharestLon), 1);
+
+        Assert.Equal([match.Id, unknown.Id], recorder.CandidateIds);
+    }
+
+    /// <summary>A point in a corner of the bounding box, outside the circle the box was built for.</summary>
+    private static (double Latitude, double Longitude) Corner(double radiusKm, bool east)
+    {
+        var box = GeoMath.BoundingBox(BucharestLat, BucharestLon, radiusKm);
+        var edgeLon = east ? box.MaxLon : box.MinLon;
+        var latitude = box.MaxLat + (BucharestLat - box.MaxLat) * 0.05;
+        var longitude = edgeLon + (BucharestLon - edgeLon) * 0.05;
+        Assert.InRange(latitude, box.MinLat, box.MaxLat);
+        Assert.InRange(longitude, box.MinLon, box.MaxLon);
+        Assert.True(GeoMath.HaversineKm(BucharestLat, BucharestLon, latitude, longitude) > radiusKm);
+        return (latitude, longitude);
+    }
+
+    /// <summary>Records the candidate ids in the order the analysis service sent them.</summary>
+    private sealed class RecordingAi : IAIClient
+    {
+        public IReadOnlyList<Guid> CandidateIds { get; private set; } = [];
+
+        public Task<AIAnalysisResult> AnalyzeAsync(AIAnalysisRequest request, CancellationToken cancellationToken)
+        {
+            CandidateIds = request.Candidates.Select(candidate => candidate.PostId).ToList();
+            return Task.FromResult(new AIAnalysisResult());
+        }
+    }
+
+    private sealed class SqlCapture : DbCommandInterceptor
+    {
+        public List<string> Commands { get; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            Commands.Add(command.CommandText);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 }

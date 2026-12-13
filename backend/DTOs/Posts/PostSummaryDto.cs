@@ -24,7 +24,7 @@ public class PostSummaryDto
 
     public string? LocationDescription { get; set; }
 
-    /// <summary>Blurred for other users when the author chose an approximate location.</summary>
+    /// <summary>The exact coordinates the author selected. They are not rounded or shifted.</summary>
     public double Latitude { get; set; }
 
     public double Longitude { get; set; }

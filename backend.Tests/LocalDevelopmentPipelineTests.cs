@@ -174,9 +174,41 @@ public sealed class LocalDevelopmentPipelineTests(DatabaseFixture database) : IC
         var finals = Directory.GetFiles(Path.Combine(_sandbox, "blobs"), "*", SearchOption.AllDirectories);
         Assert.Equal(2, finals.Length);
         Assert.All(finals, file => Assert.Contains($"{Path.DirectorySeparatorChar}posts{Path.DirectorySeparatorChar}", file));
-        Assert.Equal(TestFiles.Jpeg(1), await ReadAsync(setup.Blobs, $"posts/{result.PostId:N}/0.jpg"));
-        Assert.Equal(TestFiles.Jpeg(2), await ReadAsync(setup.Blobs, $"posts/{result.PostId:N}/1.jpg"));
+        Assert.Equal(await TestFiles.SanitizedAsync(TestFiles.Jpeg(1)), await ReadAsync(setup.Blobs, $"posts/{result.PostId:N}/0.jpg"));
+        Assert.Equal(await TestFiles.SanitizedAsync(TestFiles.Jpeg(2)), await ReadAsync(setup.Blobs, $"posts/{result.PostId:N}/1.jpg"));
         Assert.False(Directory.Exists(Path.Combine(_sandbox, "blobs", "post-images", "drafts"))); // staging folder cleaned up
+    }
+
+    [Fact]
+    public async Task Analyze_and_publish_store_the_same_sanitized_bytes()
+    {
+        var setup = NewSetup(FakeAIMode.Deterministic);
+        var publisher = await NewUserAsync();
+        var original = TestImageMetadata.WithGps(TestFiles.Jpeg(8));
+        var report = FoundReport();
+
+        var analysis = await setup.Analyzer.AnalyzeAsync(
+            publisher.Id, "en", AnalyzeRequestOf(report), [new OneShotFormFile(original)], CancellationToken.None);
+
+        var stagedPath = Assert.Single(Directory.GetFiles(Path.Combine(_sandbox, "blobs"), "*", SearchOption.AllDirectories));
+        var staged = await File.ReadAllBytesAsync(stagedPath);
+        var expected = await TestFiles.SanitizedAsync(original);
+        Assert.Equal(expected, staged);
+        Assert.True(staged.AsSpan().IndexOf("Exif\0\0"u8) < 0);
+
+        Assert.True(setup.Tickets.TryRead(analysis.Ticket, publisher.Id, out var session));
+        var fingerprinted = Assert.Single(session!.Photos);
+        Assert.Equal(expected.LongLength, fingerprinted.Length);
+        Assert.Equal(
+            Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(expected)),
+            fingerprinted.Sha256);
+
+        report.Ticket = analysis.Ticket;
+        var result = await setup.Publisher.PublishAsync(
+            publisher.Id, report, [new OneShotFormFile(original)], CancellationToken.None);
+
+        Assert.True(result.AnalysisApplied);
+        Assert.Equal(expected, await ReadAsync(setup.Blobs, $"posts/{result.PostId:N}/0.jpg"));
     }
 
     [Fact]

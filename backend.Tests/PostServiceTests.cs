@@ -643,15 +643,15 @@ public sealed class PostServiceTests(DatabaseFixture database) : IClassFixture<D
     }
 
     [Fact]
-    public async Task An_approximate_location_is_blurred_for_everyone_except_the_author()
+    public async Task Owners_and_other_users_receive_the_exact_coordinates()
     {
         var author = await NewUserAsync();
         var viewer = await NewUserAsync();
-        var post = await SeedAsync(author, configure: p =>
+        var post = await SeedAsync(author, configure: stored =>
         {
-            p.IsLocationApproximate = true;
-            p.Latitude = 44.426812345;
-            p.Longitude = 26.102512345;
+            stored.IsLocationApproximate = true;
+            stored.Latitude = 44.426812345;
+            stored.Longitude = 26.102512345;
         });
 
         var seenByViewer = (await Service().GetFeedAsync(viewer.Id, Feed(), CancellationToken.None)).Items.Single();
@@ -659,16 +659,16 @@ public sealed class PostServiceTests(DatabaseFixture database) : IClassFixture<D
         var detailsForViewer = await Service().GetDetailsAsync(viewer.Id, post.Id, CancellationToken.None);
 
         Assert.True(seenByViewer.IsLocationApproximate);
-        Assert.NotEqual(post.Latitude, seenByViewer.Latitude);
-        Assert.NotEqual(post.Longitude, seenByViewer.Longitude);
+        Assert.Equal(post.Latitude, seenByViewer.Latitude);
+        Assert.Equal(post.Longitude, seenByViewer.Longitude);
         Assert.Equal(post.Latitude, seenByAuthor.Latitude);
         Assert.Equal(post.Longitude, seenByAuthor.Longitude);
-        Assert.Equal(seenByViewer.Latitude, detailsForViewer.Latitude);
-        Assert.Equal(seenByViewer.Longitude, detailsForViewer.Longitude);
+        Assert.Equal(post.Latitude, detailsForViewer.Latitude);
+        Assert.Equal(post.Longitude, detailsForViewer.Longitude);
 
-        // The stored coordinates are untouched (matching needs them).
         var stored = await ReloadAsync(post.Id);
         Assert.Equal(44.426812345, stored.Latitude);
+        Assert.Equal(26.102512345, stored.Longitude);
     }
 
     [Fact]

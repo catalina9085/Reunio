@@ -21,8 +21,8 @@ namespace Reunio.Api.Services;
 /// <see cref="OrganizationSummaryDto.DistanceKm"/> stays null; the client computes distance from the device when it has one.
 ///
 /// Each kind is one projected query, capped at <see cref="MaxPosts"/> / <see cref="MaxOrganizations"/> (the client clusters).
-/// The post query reads only the summary columns, the main photo and whether this viewer saved the post, then
-/// <see cref="PostMapper"/> blurs an approximate location for everyone except the author. Private columns (email, the
+/// The post query reads only the summary columns, the main photo and whether this viewer saved the post.
+/// Membership and the marker both use the stored coordinates. Private columns (email, the
 /// external id, an organization's city) are not selected.
 /// </summary>
 public sealed class MapService(ReunioDbContext db, PostMapper mapper, TimeProvider time) : IMapService
@@ -96,7 +96,7 @@ public sealed class MapService(ReunioDbContext db, PostMapper mapper, TimeProvid
         }
 
         // One statement: the row, its author's public fields, the main photo and this viewer's bookmark.
-        // Membership uses the stored coordinates. Blur happens afterwards, in PostMapper.
+        // Membership uses the same stored coordinates the response returns.
         var rows = await posts
             .OrderByDescending(post => post.CreatedAt)
             .ThenByDescending(post => post.Id)

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Reunio.Api.Common;
 using Reunio.Api.DTOs.Map;
 using Reunio.Api.Models.Entities;
 using Reunio.Api.Models.Enums;
@@ -285,7 +285,7 @@ public sealed class MapHttpTests(DatabaseFixture database) : IClassFixture<Datab
     }
 
     [Fact]
-    public async Task The_response_does_not_contain_private_fields_or_an_exact_approximate_location()
+    public async Task The_response_hides_private_fields_and_returns_the_exact_coordinates()
     {
         var author = await SignInAsync("author");
         var viewer = await SignInAsync("viewer");
@@ -318,7 +318,6 @@ public sealed class MapHttpTests(DatabaseFixture database) : IClassFixture<Datab
 
         using var viewerResponse = await Send(HttpMethod.Get, Box(), viewer.Subject);
         var viewerJson = await viewerResponse.Content.ReadAsStringAsync();
-        var (blurredLat, blurredLon) = GeoMath.SnapToGrid(44.426812345, 26.102512345);
 
         Assert.Equal(HttpStatusCode.OK, viewerResponse.StatusCode);
         Assert.DoesNotContain("secret-user@example.test", viewerJson);
@@ -326,12 +325,12 @@ public sealed class MapHttpTests(DatabaseFixture database) : IClassFixture<Datab
         Assert.DoesNotContain("Hidden City", viewerJson);
         Assert.DoesNotContain("MICROCHIP-SECRET", viewerJson);
         Assert.DoesNotContain("comment-secret-text", viewerJson);
-        Assert.DoesNotContain("44.426812345", viewerJson);
         Assert.DoesNotContain("externalUserId", viewerJson, StringComparison.OrdinalIgnoreCase);
 
         var seen = JsonSerializer.Deserialize<MapResponseDto>(viewerJson, Json)!.Posts.Single();
-        Assert.Equal(blurredLat, seen.Latitude);
-        Assert.Equal(blurredLon, seen.Longitude);
+        Assert.Equal(44.426812345, seen.Latitude);
+        Assert.Equal(26.102512345, seen.Longitude);
+        Assert.True(seen.IsLocationApproximate);
         Assert.Equal("Friendly", seen.ShortDescription);
 
         using var raw = JsonDocument.Parse(viewerJson);
@@ -345,9 +344,20 @@ public sealed class MapHttpTests(DatabaseFixture database) : IClassFixture<Datab
 
         using var authorResponse = await Send(HttpMethod.Get, Box(), author.Subject);
         var seenByAuthor = (await ReadAsync<MapResponseDto>(authorResponse)).Posts.Single();
-        Assert.Equal(44.426812345, seenByAuthor.Latitude);
-        Assert.Equal(26.102512345, seenByAuthor.Longitude);
+        Assert.Equal(seen.Latitude, seenByAuthor.Latitude);
+        Assert.Equal(seen.Longitude, seenByAuthor.Longitude);
+
+        using var tight = await Send(HttpMethod.Get, Viewport(44.426612345, 44.427012345, 26.102312345, 26.102712345), viewer.Subject);
+        Assert.Equal(post.Id, Assert.Single((await ReadAsync<MapResponseDto>(tight)).Posts).Id);
+
+        // Old 0.005-degree cell centre (44.4275, 26.1025). It does not contain the stored latitude.
+        using var oldCell = await Send(HttpMethod.Get, Viewport(44.42735, 44.42765, 26.1015, 26.1035), viewer.Subject);
+        Assert.Empty((await ReadAsync<MapResponseDto>(oldCell)).Posts);
     }
+
+    private static string Viewport(double minLat, double maxLat, double minLon, double maxLon) =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"/api/map?minLatitude={minLat}&maxLatitude={maxLat}&minLongitude={minLon}&maxLongitude={maxLon}");
 
     // ---------- Validation ----------
 

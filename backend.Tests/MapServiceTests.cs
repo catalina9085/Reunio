@@ -559,33 +559,73 @@ public sealed class MapServiceTests(DatabaseFixture database) : IClassFixture<Da
     }
 
     [Fact]
-    public async Task An_approximate_location_is_blurred_for_everyone_except_the_author()
+    public async Task Owners_and_other_users_receive_the_exact_coordinates()
     {
         var author = await NewUserAsync();
         var viewer = await NewUserAsync();
-        var post = await SeedPostAsync(author, configure: post =>
+        var post = await SeedPostAsync(author, configure: stored =>
         {
-            post.IsLocationApproximate = true;
-            post.Latitude = 44.426812345;
-            post.Longitude = 26.102512345;
+            stored.IsLocationApproximate = true;
+            stored.Latitude = 44.426812345;
+            stored.Longitude = 26.102512345;
         });
-        var (blurredLat, blurredLon) = GeoMath.SnapToGrid(post.Latitude, post.Longitude);
 
         var seenByViewer = Assert.Single((await MarkersAsync(viewer.Id)).Posts);
         var seenByAuthor = Assert.Single((await MarkersAsync(author.Id)).Posts);
 
         Assert.True(seenByViewer.IsLocationApproximate);
-        Assert.Equal(blurredLat, seenByViewer.Latitude);
-        Assert.Equal(blurredLon, seenByViewer.Longitude);
-        Assert.NotEqual(post.Latitude, seenByViewer.Latitude);
-        Assert.NotEqual(post.Longitude, seenByViewer.Longitude);
-        Assert.Equal(post.Latitude, seenByAuthor.Latitude);
-        Assert.Equal(post.Longitude, seenByAuthor.Longitude);
+        Assert.Equal(post.Latitude, seenByViewer.Latitude);
+        Assert.Equal(post.Longitude, seenByViewer.Longitude);
+        Assert.Equal(seenByViewer.Latitude, seenByAuthor.Latitude);
+        Assert.Equal(seenByViewer.Longitude, seenByAuthor.Longitude);
 
         await using var db = database.NewContext();
         var stored = await db.Posts.AsNoTracking().SingleAsync(candidate => candidate.Id == post.Id);
         Assert.Equal(44.426812345, stored.Latitude);
         Assert.Equal(26.102512345, stored.Longitude);
+    }
+
+    [Fact]
+    public async Task The_viewport_uses_the_exact_coordinates()
+    {
+        const double latitude = 44.426812345;
+        const double longitude = 26.102512345;
+        // The removed ~550 m grid. A viewport on that cell, and not on the stored point, must miss the post.
+        const double cell = 0.005;
+        var snappedLat = Math.Floor(latitude / cell) * cell + cell / 2;
+        var snappedLon = Math.Floor(longitude / cell) * cell + cell / 2;
+
+        var author = await NewUserAsync();
+        var viewer = await NewUserAsync();
+        var post = await SeedPostAsync(author, configure: stored =>
+        {
+            stored.IsLocationApproximate = true;
+            stored.Latitude = latitude;
+            stored.Longitude = longitude;
+        });
+
+        var onThePoint = await MarkersAsync(viewer.Id, query =>
+        {
+            query.MinLatitude = latitude - 0.0002;
+            query.MaxLatitude = latitude + 0.0002;
+            query.MinLongitude = longitude - 0.0002;
+            query.MaxLongitude = longitude + 0.0002;
+        });
+        var marker = Assert.Single(onThePoint.Posts);
+        Assert.Equal(post.Id, marker.Id);
+        Assert.Equal(latitude, marker.Latitude);
+        Assert.Equal(longitude, marker.Longitude);
+
+        const double half = 0.00015;
+        Assert.True(Math.Abs(snappedLat - latitude) > half * 2);
+        var onTheOldCell = await MarkersAsync(viewer.Id, query =>
+        {
+            query.MinLatitude = snappedLat - half;
+            query.MaxLatitude = snappedLat + half;
+            query.MinLongitude = snappedLon - 0.001;
+            query.MaxLongitude = snappedLon + 0.001;
+        });
+        Assert.Empty(onTheOldCell.Posts);
     }
 
     [Fact]

@@ -2,7 +2,10 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Reunio.Api.Configuration;
 using Reunio.Api.Data;
+using Reunio.Api.Services.Validation;
+using SkiaSharp;
 using Reunio.Api.DTOs.Organizations;
 using Reunio.Api.Integrations.AI;
 using Reunio.Api.Integrations.Storage;
@@ -132,18 +135,96 @@ public sealed class TestEnvironment(string environmentName, string contentRootPa
 
 public static class TestFiles
 {
-    /// <summary>A "JPEG": the real file signature plus seeded bytes, so different seeds give different content.</summary>
-    public static byte[] Jpeg(int seed) => With([0xFF, 0xD8, 0xFF, 0xE0], seed);
+    private static readonly ConcurrentDictionary<(string Format, int Seed), byte[]> Cache = new();
 
-    public static byte[] Png(int seed) => With([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], seed);
+    /// <summary>A real JPEG whose pixels depend on <paramref name="seed"/>, so two seeds are different photos.</summary>
+    public static byte[] Jpeg(int seed) => Cached("jpeg", seed, SKEncodedImageFormat.Jpeg);
+
+    public static byte[] Png(int seed) => Cached("png", seed, SKEncodedImageFormat.Png);
+
+    public static byte[] WebP(int seed) => Cached("webp", seed, SKEncodedImageFormat.Webp);
 
     public static IFormFile File(byte[] bytes) =>
         new FormFile(new MemoryStream(bytes), 0, bytes.Length, "photos", "photo");
 
-    private static byte[] With(byte[] signature, int seed)
+    /// <summary>The bytes <see cref="PhotoRules"/> would store for this upload. One sanitizing pass.</summary>
+    public static async Task<byte[]> SanitizedAsync(byte[] original)
     {
-        var payload = new byte[64];
-        new Random(seed).NextBytes(payload);
-        return [.. signature, .. payload];
+        var inspection = await PhotoRules.InspectAsync([File(original)], new StorageOptions(), CancellationToken.None);
+        Assert.Empty(inspection.Errors);
+        return Assert.Single(inspection.Photos).Bytes;
     }
+
+    private static byte[] Cached(string format, int seed, SKEncodedImageFormat encoded) =>
+        Cache.GetOrAdd((format, seed), _ => Encode(seed, encoded));
+
+    private static byte[] Encode(int seed, SKEncodedImageFormat format)
+    {
+        using var bitmap = new SKBitmap(24, 16);
+        bitmap.Erase(ColorFor(seed));
+        bitmap.SetPixel(0, 0, SKColors.White);
+        bitmap.SetPixel(23, 15, new SKColor((byte)(seed * 17), (byte)(255 - (seed * 13)), 90));
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = format switch
+        {
+            SKEncodedImageFormat.Jpeg => image.Encode(SKEncodedImageFormat.Jpeg, ImageSanitizer.LossyQuality),
+            SKEncodedImageFormat.Png => image.Encode(SKEncodedImageFormat.Png, 100),
+            SKEncodedImageFormat.Webp => image.Encode(SKEncodedImageFormat.Webp, ImageSanitizer.LossyQuality),
+            _ => throw new ArgumentOutOfRangeException(nameof(format)),
+        };
+        return data!.ToArray();
+    }
+
+    private static SKColor ColorFor(int seed)
+    {
+        var n = unchecked(seed * 1103515245 + 12345);
+        return new SKColor(
+            (byte)(40 + (n & 0x7F)),
+            (byte)(30 + ((n >> 8) & 0x7F)),
+            (byte)(20 + ((n >> 16) & 0x7F)));
+    }
+}
+
+/// <summary>An upload that throws if anything opens it twice. PhotoRules must read each file once.</summary>
+public sealed class OneShotFormFile : IFormFile
+{
+    private readonly byte[] _bytes;
+    private int _opens;
+
+    public OneShotFormFile(byte[] bytes, string fileName = "evil.exe", string contentType = "text/plain")
+    {
+        _bytes = bytes;
+        FileName = fileName;
+        ContentType = contentType;
+        var headers = new HeaderDictionary();
+        headers["Content-Type"] = contentType;
+        Headers = headers;
+    }
+
+    public string ContentType { get; }
+
+    public string ContentDisposition => string.Empty;
+
+    public IHeaderDictionary Headers { get; }
+
+    public long Length => _bytes.Length;
+
+    public string Name => "photos";
+
+    public string FileName { get; }
+
+    public Stream OpenReadStream()
+    {
+        if (Interlocked.Increment(ref _opens) != 1)
+        {
+            throw new InvalidOperationException("The upload was opened more than once.");
+        }
+
+        return new MemoryStream(_bytes, writable: false);
+    }
+
+    public void CopyTo(Stream target) => OpenReadStream().CopyTo(target);
+
+    public Task CopyToAsync(Stream target, CancellationToken cancellationToken = default) =>
+        OpenReadStream().CopyToAsync(target, cancellationToken);
 }

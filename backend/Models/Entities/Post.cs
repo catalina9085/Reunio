@@ -32,7 +32,10 @@ public class Post
 
     public string? LocationDescription { get; set; }
 
-    /// <summary>The author asked to hide the exact pin. Exact coordinates are kept (for matching); responses to other users are blurred.</summary>
+    /// <summary>
+    /// Stored as the author submitted it. The coordinates above are always the exact point they placed;
+    /// this flag does not move the pin.
+    /// </summary>
     public bool IsLocationApproximate { get; set; }
 
     /// <summary>When the animal was lost or found (a moment in time, stored in UTC).</summary>

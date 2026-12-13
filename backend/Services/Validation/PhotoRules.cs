@@ -5,10 +5,24 @@ using Reunio.Api.Services.Analysis;
 
 namespace Reunio.Api.Services.Validation;
 
-/// <summary>Photos holds one fingerprint per uploaded photo, in upload order (only complete when Errors is empty).</summary>
-public sealed record PhotoInspection(IReadOnlyList<string> Errors, IReadOnlyList<PhotoFingerprint> Photos);
+/// <summary>
+/// One photo after validation: the sanitized bytes that will be stored, and the fingerprint of those bytes.
+/// </summary>
+public sealed record PreparedPhoto(byte[] Bytes, string ContentType, string Sha256)
+{
+    public long Length => Bytes.LongLength;
 
-/// <summary>Validates uploaded photos by count, size and file signature (the client's Content-Type header isn't trusted).</summary>
+    public PhotoFingerprint Fingerprint => new(ContentType, Length, Sha256);
+}
+
+/// <summary>Errors, and one prepared photo per upload that passed (only complete when Errors is empty).</summary>
+public sealed record PhotoInspection(IReadOnlyList<string> Errors, IReadOnlyList<PreparedPhoto> Photos);
+
+/// <summary>
+/// Validates uploaded photos by count, size and file signature (the client's Content-Type and file name are not trusted),
+/// then re-encodes each one once. The fingerprint is of the sanitized bytes, which is what analyze stores and what
+/// publish compares.
+/// </summary>
 public static class PhotoRules
 {
     public const string Jpeg = "image/jpeg";
@@ -25,13 +39,13 @@ public static class PhotoRules
 
     /// <summary>
     /// At least one photo is required; each must be a JPEG, PNG or WebP within the size limit.
-    /// Also fingerprints every photo (type, size, SHA-256) so a later publish can prove it carries the same photos.
+    /// A photo is decoded and re-encoded here, and the returned bytes are what callers store.
     /// </summary>
     public static async Task<PhotoInspection> InspectAsync(
         IReadOnlyList<IFormFile> photos, StorageOptions options, CancellationToken cancellationToken)
     {
         var errors = new List<string>();
-        var fingerprints = new List<PhotoFingerprint>();
+        var prepared = new List<PreparedPhoto>();
 
         if (photos.Count == 0)
         {
@@ -45,52 +59,87 @@ public static class PhotoRules
 
         if (errors.Count > 0)
         {
-            return new PhotoInspection(errors, fingerprints);
+            return new PhotoInspection(errors, prepared);
         }
 
         for (var index = 0; index < photos.Count; index++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var photo = photos[index];
 
             if (photo.Length == 0 || photo.Length > options.MaxPhotoSizeBytes)
             {
-                errors.Add($"Photo {index + 1} must be between 1 byte and {options.MaxPhotoSizeBytes / (1024 * 1024)} MB.");
+                errors.Add(SizeMessage(index, options));
                 continue;
             }
 
-            var detected = await DetectContentTypeAsync(photo, cancellationToken);
+            byte[] original;
+            try
+            {
+                original = new byte[checked((int)photo.Length)];
+                await using var stream = photo.OpenReadStream();
+                await stream.ReadExactlyAsync(original, cancellationToken);
+            }
+            catch (EndOfStreamException)
+            {
+                errors.Add(InvalidMessage(index));
+                continue;
+            }
+
+            var detected = DetectContentType(original);
             if (detected is null)
             {
-                errors.Add($"Photo {index + 1} must be a JPEG, PNG or WebP image.");
+                errors.Add(TypeMessage(index));
                 continue;
             }
 
-            await using var stream = photo.OpenReadStream();
-            var hash = await SHA256.HashDataAsync(stream, cancellationToken);
-            fingerprints.Add(new PhotoFingerprint(detected, photo.Length, Convert.ToHexStringLower(hash)));
+            var sanitized = ImageSanitizer.Sanitize(original, detected, options.MaxPhotoSizeBytes);
+            if (!sanitized.Succeeded)
+            {
+                errors.Add(sanitized.Rejection switch
+                {
+                    ImageRejection.TooManyPixels => DimensionMessage(index),
+                    ImageRejection.TooManyBytes => SizeMessage(index, options),
+                    ImageRejection.Unsupported => $"Photo {index + 1} must be a single image.",
+                    _ => InvalidMessage(index),
+                });
+                continue;
+            }
+
+            var bytes = sanitized.Bytes!;
+            var hash = SHA256.HashData(bytes);
+            prepared.Add(new PreparedPhoto(bytes, detected, Convert.ToHexStringLower(hash)));
         }
 
-        return new PhotoInspection(errors, fingerprints);
+        return new PhotoInspection(errors, prepared);
     }
 
-    private static async Task<string?> DetectContentTypeAsync(IFormFile photo, CancellationToken cancellationToken)
-    {
-        var header = new byte[12];
-        await using var stream = photo.OpenReadStream();
-        var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
+    private static string SizeMessage(int index, StorageOptions options) =>
+        $"Photo {index + 1} must be between 1 byte and {options.MaxPhotoSizeBytes / (1024 * 1024)} MB.";
 
-        if (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+    private static string DimensionMessage(int index) =>
+        $"Photo {index + 1} must be at most {ImageSanitizer.MaxEdgePixels} pixels on a side and at most {ImageSanitizer.MaxTotalPixels} pixels in total.";
+
+    private static string TypeMessage(int index) =>
+        $"Photo {index + 1} must be a JPEG, PNG or WebP image.";
+
+    private static string InvalidMessage(int index) =>
+        $"Photo {index + 1} is not a valid image.";
+
+    private static string? DetectContentType(ReadOnlySpan<byte> header)
+    {
+        if (header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
         {
             return Jpeg;
         }
 
-        if (read >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47)
+        if (header.Length >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47)
         {
             return Png;
         }
 
         // "RIFF" .... "WEBP"
-        if (read >= 12
+        if (header.Length >= 12
             && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
             && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50)
         {

@@ -426,7 +426,7 @@ public sealed class UsersHttpTests(DatabaseFixture database) : IClassFixture<Dat
         var file = Assert.Single(created);
         Assert.Contains("profile-images", file, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("post-images", file, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(TestFiles.Jpeg(4), await File.ReadAllBytesAsync(file));
+        Assert.Equal(await TestFiles.SanitizedAsync(TestFiles.Jpeg(4)), await File.ReadAllBytesAsync(file));
     }
 
     [Fact]

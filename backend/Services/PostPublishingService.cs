@@ -26,11 +26,12 @@ namespace Reunio.Api.Services;
 ///
 ///  1. If a post with the request's PublishId already exists, return it (retry / double tap / lost response).
 ///     This runs first and needs nothing else from the request.
-///  2. Validate the form and photos of the request and fingerprint the photos (type, size, SHA-256).
+///  2. Validate the form and photos of the request. Each photo is sanitized once and fingerprinted
+///     (type, size, SHA-256 of the sanitized bytes).
 ///  3. Decide whether the analysis can be used: the ticket must pass every check of the ticket service
 ///     (signature, expiry, owner, staging folder) AND describe exactly this form and these photos.
 ///     Anything else (no ticket, bad ticket, edited data) simply means "no candidates": publishing goes on.
-///  4. Upload the photos straight to their final blob names posts/{postId}/{n}.ext. The names are deterministic
+///  4. Upload the sanitized photos straight to their final blob names posts/{postId}/{n}.ext. The names are deterministic
 ///     and uploads overwrite, so repeating it is harmless. A failure here aborts before anything exists in SQL.
 ///  5. In ONE SQL transaction: insert the Post (Id = PublishId) and its PostImage rows; then, only if step 3
 ///     accepted the analysis, CLAIM the ticket (insert an AnalysisTicketClaim keyed by the analysis id) and only
@@ -87,18 +88,20 @@ public sealed class PostPublishingService(
         }
 
         // 3. May the analysis be used? Never an error: at worst it is ignored.
-        var analysis = EvaluateAnalysis(request.Ticket, userId, form, inspection.Photos);
+        // The ticket stores fingerprints of the sanitized bytes, so this request is sanitized the same way.
+        var fingerprints = inspection.Photos.Select(photo => photo.Fingerprint).ToList();
+        var analysis = EvaluateAnalysis(request.Ticket, userId, form, fingerprints);
 
         try
         {
-            await UploadPhotosAsync(postId, photos, inspection.Photos, cancellationToken);
+            await UploadPhotosAsync(postId, inspection.Photos, cancellationToken);
 
             // Only a session that passed every check AND describes exactly this report may even try to claim the
             // ticket; the claim itself (inside the transaction) decides whether it is really used.
             var sessionToClaim = analysis.Outcome == AnalysisOutcome.Applied ? analysis.Session : null;
 
             var response = await PersistAsync(
-                postId, userId, form, inspection.Photos, sessionToClaim, analysis.Outcome, now, cancellationToken);
+                postId, userId, form, fingerprints, sessionToClaim, analysis.Outcome, now, cancellationToken);
 
             if (analysis.Session is not null)
             {
@@ -148,20 +151,20 @@ public sealed class PostPublishingService(
 
     private async Task UploadPhotosAsync(
         Guid postId,
-        IReadOnlyList<IFormFile> photos,
-        IReadOnlyList<PhotoFingerprint> fingerprints,
+        IReadOnlyList<PreparedPhoto> photos,
         CancellationToken cancellationToken)
     {
         for (var index = 0; index < photos.Count; index++)
         {
             try
             {
-                await using var stream = photos[index].OpenReadStream();
+                var photo = photos[index];
+                await using var stream = new MemoryStream(photo.Bytes, writable: false);
                 await blobs.UploadAsync(
                     BlobContainerKind.PostImages,
-                    FinalBlobName(postId, fingerprints[index].ContentType, index),
+                    FinalBlobName(postId, photo.ContentType, index),
                     stream,
-                    fingerprints[index].ContentType,
+                    photo.ContentType,
                     cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)

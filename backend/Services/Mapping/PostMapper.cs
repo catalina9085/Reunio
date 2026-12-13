@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Options;
-using Reunio.Api.Common;
 using Reunio.Api.Configuration;
 using Reunio.Api.DTOs.Notifications;
 using Reunio.Api.DTOs.Posts;
@@ -11,7 +10,7 @@ namespace Reunio.Api.Services.Mapping;
 
 /// <summary>
 /// Entity -> DTO mapping. This is where blob names become read URLs (generated per response,
-/// never stored) and where approximate locations are blurred for other users.
+/// never stored). Coordinates are the exact point the author stored, for the author and for everyone else.
 /// Callers must load Author and Images (and RelatedPost/Post for notifications).
 /// </summary>
 public sealed class PostMapper(IBlobStorageService blobs, IOptions<StorageOptions> storageOptions)
@@ -77,11 +76,6 @@ public sealed class PostMapper(IBlobStorageService blobs, IOptions<StorageOption
 
     private void Fill(PostSummaryDto dto, Post post, Guid viewerId, bool isSaved)
     {
-        var isOwner = post.AuthorId == viewerId;
-        var (latitude, longitude) = post.IsLocationApproximate && !isOwner
-            ? GeoMath.SnapToGrid(post.Latitude, post.Longitude)
-            : (post.Latitude, post.Longitude);
-
         var mainImage = post.Images.OrderBy(image => image.SortOrder).FirstOrDefault();
 
         dto.Id = post.Id;
@@ -92,8 +86,8 @@ public sealed class PostMapper(IBlobStorageService blobs, IOptions<StorageOption
         dto.Breed = post.Breed;
         dto.ShortDescription = Truncate(post.Description ?? post.IdentifyingDetails);
         dto.LocationDescription = post.LocationDescription;
-        dto.Latitude = latitude;
-        dto.Longitude = longitude;
+        dto.Latitude = post.Latitude;
+        dto.Longitude = post.Longitude;
         dto.IsLocationApproximate = post.IsLocationApproximate;
         dto.IncidentAt = post.IncidentAt;
         dto.MainImageUrl = ReadUrl(BlobContainerKind.PostImages, mainImage?.BlobName);

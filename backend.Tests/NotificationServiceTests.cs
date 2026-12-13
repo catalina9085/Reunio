@@ -426,7 +426,7 @@ public sealed class NotificationServiceTests(DatabaseFixture database) : IClassF
     }
 
     [Fact]
-    public async Task A_possible_match_carries_both_posts_the_main_photo_the_bookmark_and_a_blurred_pin()
+    public async Task A_possible_match_carries_both_posts_the_main_photo_the_bookmark_and_the_exact_pins()
     {
         var me = await NewUserAsync("Ana");
         var author = await NewUserAsync("Vlad");
@@ -461,17 +461,15 @@ public sealed class NotificationServiceTests(DatabaseFixture database) : IClassF
         Assert.DoesNotContain("second.jpg", item.Post.MainImageUrl);
         Assert.True(item.Post.IsSaved);
         Assert.True(item.Post.IsLocationApproximate);
-        var (blurredLat, blurredLon) = GeoMath.SnapToGrid(44.4312, 26.1088);
-        Assert.Equal(blurredLat, item.Post.Latitude);
-        Assert.Equal(blurredLon, item.Post.Longitude);
-        Assert.NotEqual(44.4312, item.Post.Latitude);
+        Assert.Equal(44.4312, item.Post.Latitude);
+        Assert.Equal(26.1088, item.Post.Longitude);
 
         Assert.NotNull(item.RelatedPost);
         Assert.Equal(mine.Id, item.RelatedPost.Id);
         Assert.Equal("Bruno", item.RelatedPost.AnimalName);
         Assert.Equal("Ana", item.RelatedPost.Author.DisplayName);
         Assert.False(item.RelatedPost.IsSaved);
-        Assert.Equal(Lat, item.RelatedPost.Latitude); // the recipient's own report stays exact
+        Assert.Equal(Lat, item.RelatedPost.Latitude);
         Assert.Equal(Lon, item.RelatedPost.Longitude);
     }
 

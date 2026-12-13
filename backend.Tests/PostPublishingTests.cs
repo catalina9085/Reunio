@@ -962,11 +962,17 @@ public sealed class PostPublishingTests : IClassFixture<DatabaseFixture>, IAsync
 
     private static List<IFormFile> Photos(params byte[][] files) => files.Select(TestFiles.File).ToList();
 
+    /// <summary>
+    /// A different valid photo. Corrupting one byte of a JPEG would make the sanitizer reject the upload,
+    /// so the change is a real image whose sanitized fingerprint cannot match the analyzed one.
+    /// </summary>
     private static byte[] FlipOneByte(byte[] bytes)
     {
-        var copy = (byte[])bytes.Clone();
-        copy[10] ^= 0xFF;
-        return copy;
+        using var bitmap = SkiaSharp.SKBitmap.Decode(bytes);
+        bitmap!.Erase(SkiaSharp.SKColors.Lime);
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 90);
+        return encoded!.ToArray();
     }
 
     /// <summary>Ticket claims made by this user's posts (the test database is shared by the whole class, so never count globally).</summary>
