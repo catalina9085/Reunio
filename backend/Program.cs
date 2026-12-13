@@ -63,8 +63,9 @@ builder.Services.AddCors(options =>
 });
 
 // ---------- Application services, options, Data Protection (analysis tickets), Blob Storage and AI ----------
-// See ServiceRegistration. The service without an implementation yet (IUserService) is
-// listed in StartupValidation.PendingServices, and its controller fails per request until it is written.
+// See ServiceRegistration. Every application service has an implementation. Startup validation rejects a
+// controller that depends on a service which is neither registered nor listed in PendingServices (that list
+// is empty).
 // Blob Storage / AI: Development uses the local file storage and the fake AI; any other environment refuses to
 // start until the Azure implementations are registered (the fakes are never used silently).
 builder.Services.AddReunioApplicationServices(builder.Configuration);

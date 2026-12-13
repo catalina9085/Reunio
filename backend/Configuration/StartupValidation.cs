@@ -12,15 +12,12 @@ namespace Reunio.Api.Configuration;
 public static class StartupValidation
 {
     /// <summary>
-    /// Services that controllers already depend on but that have no implementation yet (planned for later
-    /// milestones). Their controllers start, log a warning, and fail per request. Delete an entry as soon as its
-    /// service is registered: a unit test fails for an entry that is registered already, and any OTHER missing
-    /// service stops the application from starting.
+    /// Services that controllers already depend on but that have no implementation yet. The set is empty:
+    /// every controller dependency is registered. Add an entry only for a service that is intentionally still
+    /// unimplemented, and delete it as soon as that service is registered. A unit test fails for an entry that
+    /// is registered already, and any other missing service stops the application from starting.
     /// </summary>
-    public static IReadOnlySet<Type> PendingServices { get; } = new HashSet<Type>
-    {
-        typeof(IUserService),
-    };
+    public static IReadOnlySet<Type> PendingServices { get; } = new HashSet<Type>();
 
     public sealed record ControllerDependencyGap(Type Controller, Type Dependency);
 

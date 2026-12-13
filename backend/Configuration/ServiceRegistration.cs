@@ -54,7 +54,9 @@ public static class ServiceRegistration
         // Markers in the visible map area. Needs PostMapper (blur and photo read URLs).
         services.AddScoped<IMapService, MapService>();
 
-        // NOT registered yet (no implementation): IUserService.
+        // Own profile: read, edit (display name and photo), notification preferences, and account
+        // deletion by anonymization. Needs PostMapper (the profile photo read URL) and IBlobStorageService.
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }

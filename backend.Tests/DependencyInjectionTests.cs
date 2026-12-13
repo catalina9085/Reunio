@@ -101,6 +101,8 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.IsType<PostService>(services.GetRequiredService<IPostService>());
         Assert.IsType<CommentService>(services.GetRequiredService<ICommentService>());
         Assert.IsType<NotificationService>(services.GetRequiredService<INotificationService>());
+        Assert.IsType<MapService>(services.GetRequiredService<IMapService>());
+        Assert.IsType<UserService>(services.GetRequiredService<IUserService>());
         Assert.NotNull(services.GetRequiredService<PostMapper>());
         Assert.IsType<AnalysisTicketService>(services.GetRequiredService<IAnalysisTicketService>());
         Assert.Same(TimeProvider.System, services.GetRequiredService<TimeProvider>());
@@ -124,6 +126,8 @@ public sealed class DependencyInjectionTests : IDisposable
             second.ServiceProvider.GetRequiredService<IBlobStorageService>());
         Assert.NotSame(first.ServiceProvider.GetRequiredService<ICurrentUserService>(),
             second.ServiceProvider.GetRequiredService<ICurrentUserService>());
+        Assert.NotSame(first.ServiceProvider.GetRequiredService<IUserService>(),
+            second.ServiceProvider.GetRequiredService<IUserService>());
     }
 
     [Fact]
@@ -238,27 +242,19 @@ public sealed class DependencyInjectionTests : IDisposable
     // ---------- Controllers ----------
 
     [Fact]
-    public async Task Controllers_only_wait_for_services_that_are_listed_as_pending()
+    public async Task No_controller_is_waiting_on_an_unimplemented_service()
     {
         await using var app = BuildApp(Environments.Development);
 
         var gaps = StartupValidation.FindControllerDependencyGaps(app.Services);
 
-        Assert.NotEmpty(gaps); // some controllers still wait for services of later milestones
-        Assert.All(gaps, gap => Assert.Contains(gap.Dependency, StartupValidation.PendingServices));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICurrentUserService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostPublishingService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostAnalysisService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IOrganizationService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IPostService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(ICommentService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(INotificationService));
-        Assert.DoesNotContain(gaps, gap => gap.Dependency == typeof(IMapService));
+        Assert.Empty(StartupValidation.PendingServices);
+        Assert.Empty(gaps);
         app.Services.ValidateControllerDependencies(app.Logger); // must not throw
     }
 
     [Fact]
-    public void The_implemented_services_are_no_longer_pending()
+    public void No_service_is_left_pending()
     {
         Assert.DoesNotContain(typeof(IOrganizationService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IPostAnalysisService), StartupValidation.PendingServices);
@@ -266,11 +262,8 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(typeof(ICommentService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(INotificationService), StartupValidation.PendingServices);
         Assert.DoesNotContain(typeof(IMapService), StartupValidation.PendingServices);
-
-        // What is still missing, exactly: the services that have no implementation yet.
-        Assert.Equivalent(
-            new[] { typeof(IUserService) },
-            StartupValidation.PendingServices);
+        Assert.DoesNotContain(typeof(IUserService), StartupValidation.PendingServices);
+        Assert.Empty(StartupValidation.PendingServices);
     }
 
     [Fact]
@@ -329,6 +322,53 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(
             StartupValidation.FindControllerDependencyGaps(app.Services),
             gap => gap.Controller == typeof(Reunio.Api.Controllers.MapController));
+    }
+
+    [Fact]
+    public async Task The_user_service_is_registered_as_a_scoped_service()
+    {
+        var builder = NewBuilder(Environments.Development);
+        builder.Services.AddReunioApplicationServices(builder.Configuration);
+
+        var registration = Assert.Single(builder.Services, descriptor => descriptor.ServiceType == typeof(IUserService));
+        Assert.Equal(typeof(UserService), registration.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, registration.Lifetime);
+
+        builder.Services.AddReunioIntegrations(builder.Configuration, builder.Environment);
+        await using var app = builder.Build();
+        Assert.Throws<InvalidOperationException>(() => app.Services.GetRequiredService<IUserService>());
+
+        using var scope = app.Services.CreateScope();
+        var first = scope.ServiceProvider.GetRequiredService<IUserService>();
+        Assert.IsType<UserService>(first);
+        Assert.Same(first, scope.ServiceProvider.GetRequiredService<IUserService>());
+        using var other = app.Services.CreateScope();
+        Assert.NotSame(first, other.ServiceProvider.GetRequiredService<IUserService>());
+    }
+
+    [Fact]
+    public async Task The_users_controller_is_created_by_the_real_container_with_the_real_user_service()
+    {
+        await using var app = BuildApp(Environments.Development);
+        using var scope = app.Services.CreateScope();
+
+        var controller = ActivatorUtilities.CreateInstance<Reunio.Api.Controllers.UsersController>(scope.ServiceProvider);
+
+        Assert.NotNull(controller);
+        Assert.DoesNotContain(
+            StartupValidation.FindControllerDependencyGaps(app.Services),
+            gap => gap.Controller == typeof(Reunio.Api.Controllers.UsersController));
+    }
+
+    [Fact]
+    public async Task Removing_the_user_service_makes_startup_fail_because_it_is_no_longer_pending()
+    {
+        await using var app = BuildApp(Environments.Development, services => services.RemoveAll<IUserService>());
+
+        var failure = Assert.Throws<InvalidOperationException>(() => app.Services.ValidateControllerDependencies(app.Logger));
+
+        Assert.Contains("UsersController", failure.Message);
+        Assert.Contains(nameof(IUserService), failure.Message);
     }
 
     [Fact]
@@ -449,6 +489,8 @@ public sealed class DependencyInjectionTests : IDisposable
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.CommentsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.NotificationsController));
         Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.MapController));
+        Assert.DoesNotContain(gaps, gap => gap.Controller == typeof(Reunio.Api.Controllers.UsersController));
+        Assert.Empty(gaps);
     }
 
     [Fact]
