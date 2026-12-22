@@ -11,7 +11,9 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useExpiredImageRetry } from "../../hooks/useExpiredImageRetry";
 import { useFillFilteredPages, useMyPosts } from "../../hooks/useMyPosts";
 import { usePostActions } from "../../hooks/usePostActions";
 import { errorMessage } from "../../utils/cursor";
@@ -20,9 +22,11 @@ type Tab = "All" | "Active" | "Resolved";
 
 export default function MyReportsScreen() {
     const { t } = useTranslation();
+    const isDemo = useIsDemoSession();
     const { toggleSaved, resolvePost } = usePostActions();
     const { showToast } = useToast();
     const mine = useMyPosts();
+    const onImageError = useExpiredImageRetry(mine.refresh, !isDemo);
 
     const [tab, setTab] = useState<Tab>("All");
     const [resolvingId, setResolvingId] = useState<string | null>(null);
@@ -82,6 +86,7 @@ export default function MyReportsScreen() {
                                 onToggleSave={() => {
                                     void toggleSaved(item.id, item.isSaved);
                                 }}
+                                onImageError={onImageError}
                             />
 
                             {/* Management actions live outside the card. */}

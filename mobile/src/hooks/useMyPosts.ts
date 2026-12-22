@@ -7,6 +7,7 @@ import { postsService } from "../services/posts.service";
 import type { PostSummary } from "../types/posts";
 import type { AppPostDetails } from "../types/ui";
 import { useCursorList } from "./useCursorList";
+import { useRefreshOnListInvalidation } from "./useListInvalidation";
 
 const API_PAGE_SIZE = 20;
 
@@ -46,6 +47,7 @@ function useApiMyPosts(enabled: boolean, profileId: string) {
     // GET /api/posts/mine uses the token identity. The local profile id is the
     // session key so a previous account's page cannot land on a new sign-in.
     const list = useCursorList<PostSummary>(enabled, profileId, fetchPage);
+    useRefreshOnListInvalidation(list.refresh, enabled);
     const items = useMemo(
         () => list.items.map((post) => applyPatch(post)),
         [list.items, applyPatch]

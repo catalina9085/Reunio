@@ -23,6 +23,7 @@ import { SearchBar } from "../../components/SearchBar";
 import { colors, radius, shadows, spacing, typography } from "../../constants/theme";
 import { useIsDemoSession } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { useExpiredImageRetry } from "../../hooks/useExpiredImageRetry";
 import { useMapMarkers, type MapPost } from "../../hooks/useMapMarkers";
 import { usePostActions } from "../../hooks/usePostActions";
 import { useFormat } from "../../i18n/useFormat";
@@ -88,6 +89,7 @@ export default function MapScreen() {
     const [previewHeight, setPreviewHeight] = useState(0);
 
     const markers = useMapMarkers(region, categories, advanced);
+    const onImageError = useExpiredImageRetry(markers.retry, !isDemo);
     const posts = markers.posts;
     const organizations = markers.organizations;
 
@@ -518,6 +520,7 @@ export default function MapScreen() {
                             onToggleSave={() => {
                                 void toggleSaved(selectedPost.id, selectedPost.isSaved);
                             }}
+                            onImageError={onImageError}
                         />
                     )}
                     {selectedOrganization && (

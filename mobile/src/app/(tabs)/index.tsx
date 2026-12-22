@@ -12,8 +12,9 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { SearchBar } from "../../components/SearchBar";
 import { colors, spacing, typography } from "../../constants/theme";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth, useIsDemoSession } from "../../context/AuthContext";
 import { useDebounced } from "../../hooks/useDebounced";
+import { useExpiredImageRetry } from "../../hooks/useExpiredImageRetry";
 import { useFeed } from "../../hooks/useFeed";
 import { usePostActions } from "../../hooks/usePostActions";
 import {
@@ -27,6 +28,7 @@ export default function HomeScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const { user } = useAuth();
+    const isDemo = useIsDemoSession();
     const { toggleSaved } = usePostActions();
 
     const [search, setSearch] = useState("");
@@ -41,6 +43,7 @@ export default function HomeScreen() {
     );
 
     const feed = useFeed(filters);
+    const onImageError = useExpiredImageRetry(feed.refresh, !isDemo);
     const activeFilters = countActiveAdvancedFilters(advanced);
     const hasAnyFilter = activeFilters > 0 || type !== "All" || search.trim().length > 0;
 
@@ -115,6 +118,7 @@ export default function HomeScreen() {
                             onToggleSave={() => {
                                 void toggleSaved(item.id, item.isSaved);
                             }}
+                            onImageError={onImageError}
                         />
                     )}
                     ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}

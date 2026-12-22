@@ -7,6 +7,7 @@ import { postsService } from "../services/posts.service";
 import type { PostSummary } from "../types/posts";
 import type { AppPostDetails } from "../types/ui";
 import { useCursorList } from "./useCursorList";
+import { useRefreshOnListInvalidation } from "./useListInvalidation";
 
 const API_PAGE_SIZE = 20;
 
@@ -44,6 +45,7 @@ function useApiSavedPosts(enabled: boolean, profileId: string) {
     );
 
     const list = useCursorList<PostSummary>(enabled, profileId, fetchPage);
+    useRefreshOnListInvalidation(list.refresh, enabled);
     const items = useMemo(
         () =>
             list.items

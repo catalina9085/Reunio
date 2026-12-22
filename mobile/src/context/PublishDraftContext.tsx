@@ -24,6 +24,7 @@ import {
     isTicketUsable,
 } from "../utils/publishForm";
 import { useAuth, useIsDemoSession } from "./AuthContext";
+import { usePostSync } from "./PostSyncContext";
 import { useReports } from "./ReportsContext";
 
 export interface ReportDraft {
@@ -107,6 +108,7 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
     const isDemo = useIsDemoSession();
     const { posts, addPost } = useReports();
+    const { invalidateLists } = usePostSync();
 
     const [draft, setDraft] = useState<ReportDraft | null>(null);
     const [analysis, setAnalysis] = useState<DraftAnalysis | null>(null);
@@ -364,11 +366,12 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
             const response = await postsService.publish(form);
 
             discardDraft();
+            invalidateLists();
             return response.postId;
         } finally {
             publishingRef.current = false;
         }
-    }, [user, isDemo, addPost, discardDraft]);
+    }, [user, isDemo, addPost, discardDraft, invalidateLists]);
 
     const value = useMemo(
         () => ({

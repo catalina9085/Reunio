@@ -8,6 +8,7 @@ import type { PostFeedQuery, PostSummary } from "../types/posts";
 import type { AppPostSummary } from "../types/ui";
 import { filterPosts, type FeedFilters } from "../utils/filters";
 import { useCursorList, type LoadStatus } from "./useCursorList";
+import { useRefreshOnListInvalidation } from "./useListInvalidation";
 
 const DEMO_PAGE_SIZE = 6;
 const API_PAGE_SIZE = 20;
@@ -143,6 +144,7 @@ function useApiFeed(filters: FeedFilters, enabled: boolean) {
     );
 
     const list = useCursorList<PostSummary>(enabled, filtersKey, fetchPage);
+    useRefreshOnListInvalidation(list.refresh, enabled);
     const items = useMemo(
         () =>
             list.items

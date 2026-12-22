@@ -7,13 +7,17 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
+import { useExpiredImageRetry } from "../../hooks/useExpiredImageRetry";
 import { usePostActions } from "../../hooks/usePostActions";
 import { useSavedPosts } from "../../hooks/useSavedPosts";
 
 export default function SavedReportsScreen() {
     const { t } = useTranslation();
+    const isDemo = useIsDemoSession();
     const { toggleSaved } = usePostActions();
     const saved = useSavedPosts();
+    const onImageError = useExpiredImageRetry(saved.refresh, !isDemo);
 
     return (
         <View style={styles.screen}>
@@ -44,6 +48,7 @@ export default function SavedReportsScreen() {
                             onToggleSave={() => {
                                 void toggleSaved(item.id, item.isSaved);
                             }}
+                            onImageError={onImageError}
                         />
                     )}
                     ListFooterComponent={

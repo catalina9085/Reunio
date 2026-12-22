@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -16,6 +16,7 @@ import { colors, radius, spacing, typography } from "../../constants/theme";
 import { useIsDemoSession } from "../../context/AuthContext";
 import { usePublishDraft } from "../../context/PublishDraftContext";
 import { usePostSync } from "../../context/PostSyncContext";
+import { postsService } from "../../services/posts.service";
 import { useToast } from "../../context/ToastContext";
 import { useNearbyOrganizations } from "../../hooks/useNearbyOrganizations";
 import { usePostActions } from "../../hooks/usePostActions";
@@ -50,11 +51,24 @@ export default function AIResultsScreen() {
     const isDemo = useIsDemoSession();
     const { draft, analysis, status, analysisError, analyze, publish } = usePublishDraft();
     const { toggleSaved } = usePostActions();
-    const { applyPatch } = usePostSync();
+    const { applyPatch, rememberPatch } = usePostSync();
     const { showToast } = useToast();
 
     const [publishing, setPublishing] = useState(false);
     const [published, setPublished] = useState(false);
+    const imageReloadTried = useRef(new Set<string>());
+
+    async function refreshMatchImage(postId: string) {
+        if (isDemo || imageReloadTried.current.has(postId)) return;
+        imageReloadTried.current.add(postId);
+
+        try {
+            const details = await postsService.details(postId);
+            rememberPatch(postId, { mainImageUrl: details.mainImageUrl });
+        } catch {
+            imageReloadTried.current.delete(postId);
+        }
+    }
 
     const nearbyQuery =
         !isDemo &&
@@ -225,6 +239,9 @@ export default function AIResultsScreen() {
                                             onToggleSave={() => {
                                                 const current = applyPatch(match.post);
                                                 void toggleSaved(current.id, current.isSaved);
+                                            }}
+                                            onImageError={() => {
+                                                void refreshMatchImage(match.id);
                                             }}
                                         />
                                         {match.confidence && (

@@ -138,6 +138,7 @@
         "preferencesLoadFailed": "Notification preferences couldn't be loaded. Please try again.",
         "preferencesSaveFailed": "Couldn't save notification preferences. Please try again.",
         "profileSaveFailed": "Couldn't save your profile. Please try again.",
+        "editFailed": "Couldn't save this report. Please try again.",
         "accountDeleteFailed": "Couldn't delete your account. Please try again.",
         "accountDeleteInProgress": "Account deletion is already in progress."
     },
@@ -268,7 +269,9 @@
         "timeFound": "Time found",
         "description": "Additional description",
         "descriptionPlaceholderLost": "What happened? Is your pet friendly, shy, or in need of medication?",
-        "descriptionPlaceholderFound": "Where is the animal now? How did it behave?"
+        "descriptionPlaceholderFound": "Where is the animal now? How did it behave?",
+        "approximateLocation": "Approximate location",
+        "approximateLocationHint": "Mark the pin as approximate. The saved coordinates stay exactly as placed."
     },
     "location": {
         "permissionTitle": "Location access needed",
@@ -319,6 +322,7 @@
         "cantEditTitle": "You can't edit this report",
         "cantEditMessage": "Only the author can edit a report.",
         "updatedToast": "Report updated.",
+        "savingChanges": "Saving changes…",
         "editReport": "Edit report",
         "editIntroLost": "Update the details of your lost report. Photos can't be changed yet.",
         "editIntroFound": "Update the details of your found report. Photos can't be changed yet.",

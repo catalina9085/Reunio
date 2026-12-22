@@ -113,3 +113,43 @@ export function validateReportForApi(
 
     return errors;
 }
+
+/** Matches `PostFormRules.FutureTolerance` on the backend. */
+const API_FUTURE_TOLERANCE_MS = 2 * 60_000;
+
+/**
+ * Checks for PUT /api/posts/{id}. Photos are not part of that request.
+ * Coordinates are required; colour is merged into identifying details.
+ */
+export function validateReportForApiEdit(
+    values: ReportFormValues,
+    _type: PostType
+): ReportFormErrors {
+    const errors: ReportFormErrors = {};
+
+    if (values.latitude === null || values.longitude === null) {
+        errors.locationDescription = "coordinatesRequired";
+    }
+
+    if (values.locationDescription.length > LIMITS.locationDescription) {
+        errors.locationDescription = "locationTooLong";
+    }
+
+    if (values.incidentAt.getTime() > Date.now() + API_FUTURE_TOLERANCE_MS) {
+        errors.incidentAt = "futureDate";
+    }
+
+    if (values.description.length > LIMITS.description) {
+        errors.description = "descriptionTooLong";
+    }
+
+    const identifying = [values.color.trim(), values.identifyingDetails.trim()]
+        .filter(Boolean)
+        .join("\n");
+
+    if (identifying.length > LIMITS.identifyingDetails) {
+        errors.identifyingDetails = "identifyingTooLong";
+    }
+
+    return errors;
+}

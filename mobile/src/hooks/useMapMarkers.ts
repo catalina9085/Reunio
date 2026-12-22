@@ -17,6 +17,7 @@ import {
 } from "../utils/filters";
 import { regionToMapBounds, type Region } from "../utils/geo";
 import { useDebounced } from "./useDebounced";
+import { useRefreshOnListInvalidation } from "./useListInvalidation";
 
 export type MapCategories = {
     lost: boolean;
@@ -206,6 +207,8 @@ function useApiMapMarkers(
             abortRef.current?.abort();
         };
     }, [enabled, load]);
+
+    useRefreshOnListInvalidation(load, enabled);
 
     const patchedPosts = useMemo(
         () => posts.map((post) => applyPatch(post)),

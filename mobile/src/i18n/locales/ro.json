@@ -139,6 +139,7 @@
         "preferencesLoadFailed": "Preferințele de notificare nu au putut fi încărcate. Încearcă din nou.",
         "preferencesSaveFailed": "Preferințele de notificare nu au putut fi salvate. Încearcă din nou.",
         "profileSaveFailed": "Profilul nu a putut fi salvat. Încearcă din nou.",
+        "editFailed": "Anunțul nu a putut fi salvat. Încearcă din nou.",
         "accountDeleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
         "accountDeleteInProgress": "Ștergerea contului este deja în curs."
     },
@@ -271,7 +272,9 @@
         "timeFound": "Ora la care a fost găsit",
         "description": "Descriere suplimentară",
         "descriptionPlaceholderLost": "Ce s-a întâmplat? Este animalul tău prietenos, timid sau are nevoie de medicamente?",
-        "descriptionPlaceholderFound": "Unde se află animalul acum? Cum s-a comportat?"
+        "descriptionPlaceholderFound": "Unde se află animalul acum? Cum s-a comportat?",
+        "approximateLocation": "Locație aproximativă",
+        "approximateLocationHint": "Marchează pinul ca aproximativ. Coordonatele salvate rămân exact cele plasate."
     },
     "location": {
         "permissionTitle": "Este necesar accesul la locație",
@@ -322,6 +325,7 @@
         "cantEditTitle": "Nu poți edita acest anunț",
         "cantEditMessage": "Doar autorul poate edita un anunț.",
         "updatedToast": "Anunț actualizat.",
+        "savingChanges": "Se salvează modificările…",
         "editReport": "Editează anunțul",
         "editIntroLost": "Actualizează detaliile anunțului tău despre animalul pierdut. Fotografiile nu pot fi schimbate încă.",
         "editIntroFound": "Actualizează detaliile anunțului tău despre animalul găsit. Fotografiile nu pot fi schimbate încă.",

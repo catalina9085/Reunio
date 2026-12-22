@@ -15,6 +15,7 @@ type Props = {
     report: AppPostSummary;
     onPress: () => void;
     onToggleSave: () => void;
+    onImageError?: () => void;
 };
 
 /**
@@ -22,7 +23,7 @@ type Props = {
  * My Reports, Saved and the AI results, so it must stay context-free: the
  * only action besides opening it is the bookmark.
  */
-export function ReportCard({ report, onPress, onToggleSave }: Props) {
+export function ReportCard({ report, onPress, onToggleSave, onImageError }: Props) {
     const resolved = report.status === "Resolved";
     const { t } = useTranslation();
     const { formatDate, speciesLabel, speciesLabelLower, postTypeLabel } = useFormat();
@@ -50,6 +51,7 @@ export function ReportCard({ report, onPress, onToggleSave }: Props) {
                         style={styles.image}
                         contentFit="cover"
                         transition={150}
+                        onError={onImageError}
                     />
                 ) : (
                     <View style={[styles.image, styles.placeholder]}>
