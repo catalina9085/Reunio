@@ -27,10 +27,21 @@ export const isAzureConfigured = Boolean(authority && clientId);
 
 export type AuthMode = "signin" | "signup";
 
-export interface AuthUser {
-    id: string;
+/** Microsoft Entra identity from the ID token. Used for authentication, not as the app user id. */
+export interface EntraIdentity {
+    /** Entra `oid`, else `sub`. */
+    entraId: string;
     displayName: string;
-    email: string;
+    email: string | null;
+}
+
+export interface AuthUser {
+    /** Local Reunio user id from `GET /api/users/me`. Demo mode uses the mock id. */
+    id: string;
+    /** Entra `oid`/`sub`. Null in demo mode. */
+    entraId: string | null;
+    displayName: string;
+    email: string | null;
     profileImageUrl: string | null;
 }
 
@@ -113,7 +124,7 @@ function decodeJwt(token: string): Record<string, unknown> {
     return JSON.parse(json) as Record<string, unknown>;
 }
 
-function userFromTokens(tokens: AuthSession.TokenResponse): AuthUser {
+function identityFromTokens(tokens: AuthSession.TokenResponse): EntraIdentity {
     const claims = tokens.idToken ? decodeJwt(tokens.idToken) : {};
 
     const emails = claims.emails;
@@ -122,25 +133,27 @@ function userFromTokens(tokens: AuthSession.TokenResponse): AuthUser {
         (Array.isArray(emails) && typeof emails[0] === "string" && emails[0]) ||
         (typeof claims.preferred_username === "string" &&
             claims.preferred_username) ||
-        "";
+        null;
 
     const name =
         (typeof claims.name === "string" && claims.name) ||
-        email.split("@")[0] ||
+        (email ? email.split("@")[0] : "") ||
         i18n.t("account.defaultName");
 
+    const entraId = String(claims.oid ?? claims.sub ?? "").trim();
+    if (!entraId) throw new Error(i18n.t("errors.signInFailed"));
+
     return {
-        id: String(claims.oid ?? claims.sub ?? ""),
+        entraId,
         displayName: name,
         email,
-        profileImageUrl: null,
     };
 }
 
 // --- Public API ----------------------------------------------------------------
 
-/** Opens the Azure sign-in (or sign-up) page and returns the signed-in user. */
-export async function signInWithAzure(mode: AuthMode): Promise<AuthUser | null> {
+/** Opens the Azure sign-in (or sign-up) page and returns the Entra identity. */
+export async function signInWithAzure(mode: AuthMode): Promise<EntraIdentity | null> {
     if (!clientId) throw new Error(i18n.t("errors.azureNotConfigured"));
 
     const discovery = await getDiscovery();
@@ -181,11 +194,11 @@ export async function signInWithAzure(mode: AuthMode): Promise<AuthUser | null> 
     currentTokens = tokens;
     await saveSession(tokens);
 
-    return userFromTokens(tokens);
+    return identityFromTokens(tokens);
 }
 
 /** Restores a previous session (refreshing the token if needed). */
-export async function restoreAzureSession(): Promise<AuthUser | null> {
+export async function restoreAzureSession(): Promise<EntraIdentity | null> {
     if (!isAzureConfigured || !clientId) return null;
 
     const stored = await loadSession();
@@ -206,7 +219,7 @@ export async function restoreAzureSession(): Promise<AuthUser | null> {
         }
 
         currentTokens = tokens;
-        return userFromTokens(tokens);
+        return identityFromTokens(tokens);
     } catch {
         await clearStoredSession();
         return null;

@@ -4,6 +4,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from "react";
@@ -19,17 +20,23 @@ import {
     signOutOfAzure,
     type AuthMode,
     type AuthUser,
+    type EntraIdentity,
 } from "../services/auth";
+import { usersService } from "../services/users.service";
+import type { UserProfile } from "../types/social";
 
 interface AuthContextValue {
     user: AuthUser | null;
     isLoading: boolean;
+    isLoadingProfile: boolean;
     isBusy: boolean;
     error: string | null;
+    profileError: string | null;
     isAzureConfigured: boolean;
     signIn: (mode: AuthMode) => Promise<void>;
     signInAsDemo: () => void;
     signOut: () => Promise<void>;
+    retryProfileLoad: () => Promise<void>;
     updateProfile: (
         patch: Partial<Pick<AuthUser, "displayName" | "profileImageUrl">>
     ) => void;
@@ -37,11 +44,54 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function userFromProfile(identity: EntraIdentity, profile: UserProfile): AuthUser {
+    if (!profile.id) {
+        throw new Error(i18n.t("errors.profileLoadFailed"));
+    }
+
+    return {
+        id: profile.id,
+        entraId: identity.entraId,
+        displayName: profile.displayName,
+        email: profile.email,
+        profileImageUrl: profile.profileImageUrl,
+    };
+}
+
+function profileErrorMessage(caught: unknown): string {
+    return caught instanceof Error ? caught.message : i18n.t("errors.profileLoadFailed");
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<AuthUser | null>(null);
     const [isLoading, setIsLoading] = useState(isAzureConfigured);
+    const [isLoadingProfile, setIsLoadingProfile] = useState(false);
     const [isBusy, setIsBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [profileError, setProfileError] = useState<string | null>(null);
+
+    // Bumped on sign-out and on every new profile load so a late response cannot
+    // restore a previous session's profile.
+    const sessionEpochRef = useRef(0);
+    const entraIdentityRef = useRef<EntraIdentity | null>(null);
+
+    const loadLocalProfile = useCallback(async (identity: EntraIdentity, epoch: number) => {
+        if (epoch !== sessionEpochRef.current) return;
+
+        entraIdentityRef.current = identity;
+        setIsLoadingProfile(true);
+
+        try {
+            const profile = await usersService.getProfile();
+            if (epoch !== sessionEpochRef.current) return;
+
+            setUser(userFromProfile(identity, profile));
+            setProfileError(null);
+            setError(null);
+        } finally {
+            if (epoch === sessionEpochRef.current) setIsLoadingProfile(false);
+        }
+    }, []);
 
     useEffect(() => {
         registerTokenProvider(getValidAccessToken);
@@ -49,45 +99,110 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!isAzureConfigured) return;
 
         let cancelled = false;
+        const epoch = ++sessionEpochRef.current;
 
-        restoreAzureSession()
-            .then((restored) => {
-                if (!cancelled) setUser(restored);
-            })
-            .finally(() => {
-                if (!cancelled) setIsLoading(false);
-            });
+        (async () => {
+            try {
+                const restored = await restoreAzureSession();
+                if (cancelled || epoch !== sessionEpochRef.current) return;
+
+                if (!restored) {
+                    entraIdentityRef.current = null;
+                    setUser(null);
+                    return;
+                }
+
+                await loadLocalProfile(restored, epoch);
+            } catch (caught) {
+                if (cancelled || epoch !== sessionEpochRef.current) return;
+                setUser(null);
+                setProfileError(profileErrorMessage(caught));
+            } finally {
+                if (!cancelled && epoch === sessionEpochRef.current) {
+                    setIsLoading(false);
+                }
+            }
+        })();
 
         return () => {
             cancelled = true;
+            if (epoch === sessionEpochRef.current) {
+                sessionEpochRef.current += 1;
+            }
         };
-    }, []);
+    }, [loadLocalProfile]);
 
     const signIn = useCallback(async (mode: AuthMode) => {
         setError(null);
+        setProfileError(null);
         setIsBusy(true);
+
+        const epoch = ++sessionEpochRef.current;
 
         try {
             const signedIn = await signInWithAzure(mode);
-            if (signedIn) setUser(signedIn);
+            if (epoch !== sessionEpochRef.current) return;
+            if (!signedIn) return;
+
+            setIsLoading(true);
+            try {
+                await loadLocalProfile(signedIn, epoch);
+            } catch (caught) {
+                if (epoch !== sessionEpochRef.current) return;
+                setUser(null);
+                setProfileError(profileErrorMessage(caught));
+            } finally {
+                if (epoch === sessionEpochRef.current) setIsLoading(false);
+            }
         } catch (caught) {
+            if (epoch !== sessionEpochRef.current) return;
             setError(
                 caught instanceof Error ? caught.message : i18n.t("errors.signInFailed")
             );
         } finally {
-            setIsBusy(false);
+            if (epoch === sessionEpochRef.current) setIsBusy(false);
         }
-    }, []);
+    }, [loadLocalProfile]);
 
     const signInAsDemo = useCallback(() => {
+        sessionEpochRef.current += 1;
+        entraIdentityRef.current = null;
         setError(null);
+        setProfileError(null);
+        setIsLoading(false);
+        setIsLoadingProfile(false);
         setUser({ ...demoUser });
     }, []);
 
     const signOut = useCallback(async () => {
-        await signOutOfAzure();
+        sessionEpochRef.current += 1;
+        entraIdentityRef.current = null;
         setUser(null);
+        setError(null);
+        setProfileError(null);
+        setIsLoading(false);
+        setIsLoadingProfile(false);
+        await signOutOfAzure();
     }, []);
+
+    const retryProfileLoad = useCallback(async () => {
+        const identity = entraIdentityRef.current;
+        if (!identity) return;
+
+        const epoch = ++sessionEpochRef.current;
+        setIsLoading(true);
+        setProfileError(null);
+
+        try {
+            await loadLocalProfile(identity, epoch);
+        } catch (caught) {
+            if (epoch !== sessionEpochRef.current) return;
+            setUser(null);
+            setProfileError(profileErrorMessage(caught));
+        } finally {
+            if (epoch === sessionEpochRef.current) setIsLoading(false);
+        }
+    }, [loadLocalProfile]);
 
     const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
         (patch) => {
@@ -100,15 +215,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         () => ({
             user,
             isLoading,
+            isLoadingProfile,
             isBusy,
             error,
+            profileError,
             isAzureConfigured,
             signIn,
             signInAsDemo,
             signOut,
+            retryProfileLoad,
             updateProfile,
         }),
-        [user, isLoading, isBusy, error, signIn, signInAsDemo, signOut, updateProfile]
+        [
+            user,
+            isLoading,
+            isLoadingProfile,
+            isBusy,
+            error,
+            profileError,
+            signIn,
+            signInAsDemo,
+            signOut,
+            retryProfileLoad,
+            updateProfile,
+        ]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

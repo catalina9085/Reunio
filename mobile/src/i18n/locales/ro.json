@@ -17,7 +17,8 @@
         "tryAgain": "Încearcă din nou"
     },
     "app": {
-        "restoringSession": "Se restaurează sesiunea…"
+        "restoringSession": "Se restaurează sesiunea…",
+        "loadingProfile": "Se încarcă profilul…"
     },
     "tabs": {
         "home": "Acasă",
@@ -119,7 +120,8 @@
         "signInFailed": "Autentificarea a eșuat. Încearcă din nou.",
         "sessionExpired": "Sesiunea a expirat.",
         "backendMissing": "Lipsește adresa backend-ului. Setează EXPO_PUBLIC_API_URL în mobile/.env.",
-        "requestFailed": "Cererea a eșuat (HTTP {{status}})"
+        "requestFailed": "Cererea a eșuat (HTTP {{status}})",
+        "profileLoadFailed": "Profilul nu a putut fi încărcat. Încearcă din nou."
     },
     "home": {
         "greeting": "Salut, {{name}}",

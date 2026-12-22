@@ -24,6 +24,7 @@ export const DEMO_USER_ID = "u-me";
 
 export const demoUser = {
     id: DEMO_USER_ID,
+    entraId: null,
     displayName: "Alex Popescu",
     email: "alex.popescu@example.com",
     profileImageUrl: null,

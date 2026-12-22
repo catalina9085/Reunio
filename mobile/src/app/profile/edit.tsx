@@ -95,7 +95,7 @@ export default function EditProfileScreen() {
 
                 <FormField
                     label={t("account.email")}
-                    value={user.email}
+                    value={user.email ?? ""}
                     editable={false}
                     hint={t("account.emailHint")}
                 />

@@ -1,4 +1,4 @@
-// Typed wrappers for the backend user endpoints. Not used by the screens yet.
+// Typed wrappers for the backend user endpoints.
 
 import { apiRequest } from "./api";
 import type {

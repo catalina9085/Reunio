@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "../components/Button";
+import { ErrorState } from "../components/EmptyState";
 import { LoadingView } from "../components/LoadingView";
-import { colors } from "../constants/theme";
+import { colors, spacing } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { NotificationsProvider } from "../context/NotificationsContext";
 import { PublishDraftProvider } from "../context/PublishDraftContext";
@@ -15,11 +17,35 @@ import { initI18n } from "../i18n";
 
 function RootNavigator() {
     const { t } = useTranslation();
-    const { user, isLoading } = useAuth();
+    const { user, isLoading, isLoadingProfile, profileError, retryProfileLoad, signOut } =
+        useAuth();
 
     if (isLoading) {
         return (
-            <LoadingView title="Reunio" message={t("app.restoringSession")} />
+            <LoadingView
+                title="Reunio"
+                message={
+                    isLoadingProfile ? t("app.loadingProfile") : t("app.restoringSession")
+                }
+            />
+        );
+    }
+
+    if (profileError) {
+        return (
+            <View style={styles.profileError}>
+                <ErrorState
+                    message={profileError}
+                    onRetry={() => void retryProfileLoad()}
+                />
+                <Button
+                    title={t("account.logout")}
+                    variant="danger"
+                    icon="log-out-outline"
+                    onPress={() => void signOut()}
+                    style={styles.profileErrorSignOut}
+                />
+            </View>
         );
     }
 
@@ -95,3 +121,16 @@ export default function RootLayout() {
         </AuthProvider>
     );
 }
+
+const styles = StyleSheet.create({
+    profileError: {
+        flex: 1,
+        justifyContent: "center",
+        backgroundColor: colors.background,
+        paddingHorizontal: spacing.lg,
+    },
+    profileErrorSignOut: {
+        marginHorizontal: spacing.xl,
+        marginBottom: spacing.xxl,
+    },
+});

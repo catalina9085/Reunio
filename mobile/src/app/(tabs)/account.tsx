@@ -44,7 +44,7 @@ export default function AccountScreen() {
             <View style={styles.profile}>
                 <Avatar name={user.displayName} imageUrl={user.profileImageUrl} size={84} />
                 <Text style={styles.name}>{user.displayName}</Text>
-                <Text style={styles.email}>{user.email}</Text>
+                {user.email ? <Text style={styles.email}>{user.email}</Text> : null}
                 <Button
                     title={t("account.editProfile")}
                     variant="secondary"

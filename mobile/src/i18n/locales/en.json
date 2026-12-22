@@ -17,7 +17,8 @@
         "tryAgain": "Try again"
     },
     "app": {
-        "restoringSession": "Restoring your session…"
+        "restoringSession": "Restoring your session…",
+        "loadingProfile": "Loading your profile…"
     },
     "tabs": {
         "home": "Home",
@@ -118,7 +119,8 @@
         "signInFailed": "Sign-in failed. Please try again.",
         "sessionExpired": "Session expired.",
         "backendMissing": "The backend address is missing. Set EXPO_PUBLIC_API_URL in mobile/.env.",
-        "requestFailed": "Request failed (HTTP {{status}})"
+        "requestFailed": "Request failed (HTTP {{status}})",
+        "profileLoadFailed": "Your profile couldn't be loaded. Please try again."
     },
     "home": {
         "greeting": "Hi, {{name}}",
