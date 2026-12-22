@@ -1,54 +1,34 @@
-// Typed wrappers for the backend endpoints. Not used by the screens yet;
+// Typed wrappers for the backend post endpoints. Not used by the screens yet;
 // they currently run on mock data (see data/mock.ts and services/mockAI.ts).
 
-import { apiRequest } from "./api";
+import { apiRequest, toQueryString } from "./api";
 import type { AnalyzePostResponse } from "../types/ai";
-import type { CursorPage } from "../types/common";
+import type { CursorPage, CursorQuery } from "../types/common";
 import type {
     PostDetails,
+    PostFeedQuery,
     PostSummary,
     PublishPostResponse,
     ReportPostRequest,
     UpdatePostRequest,
 } from "../types/posts";
-import type { Comment } from "../types/social";
-
-export interface FeedQuery {
-    search?: string;
-    type?: "Lost" | "Found";
-    species?: "Dog" | "Cat" | "Other";
-    period?: "Today" | "Last7Days" | "Last30Days";
-    location?: string;
-    page?: number;
-    pageSize?: number;
-}
-
-function toQueryString(query: object): string {
-    const params = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined && value !== null && value !== "") {
-            params.append(key, String(value));
-        }
-    }
-
-    const text = params.toString();
-    return text ? `?${text}` : "";
-}
 
 export const postsService = {
-    feed: (query: FeedQuery = {}) =>
+    feed: (query: PostFeedQuery = {}) =>
         apiRequest<CursorPage<PostSummary>>(`/api/posts${toQueryString(query)}`),
 
     details: (id: string) => apiRequest<PostDetails>(`/api/posts/${id}`),
 
-    mine: (page = 1) =>
-        apiRequest<CursorPage<PostSummary>>(`/api/posts/mine?page=${page}`),
+    mine: (query: CursorQuery = {}) =>
+        apiRequest<CursorPage<PostSummary>>(`/api/posts/mine${toQueryString(query)}`),
 
-    saved: (page = 1) =>
-        apiRequest<CursorPage<PostSummary>>(`/api/posts/saved?page=${page}`),
+    saved: (query: CursorQuery = {}) =>
+        apiRequest<CursorPage<PostSummary>>(`/api/posts/saved${toQueryString(query)}`),
 
-    /** Step 2 of the publish flow: send the form (and photos) for AI analysis. */
+    /**
+     * Step 1 of the publish flow: multipart/form-data with the report fields and `photos` file parts
+     * (at least one). Publishes nothing; returns a signed ticket. `Accept-Language` selects AI prose.
+     */
     analyze: (form: FormData) =>
         apiRequest<AnalyzePostResponse>("/api/posts/analyze", {
             method: "POST",
@@ -86,16 +66,5 @@ export const postsService = {
         apiRequest<void>(`/api/posts/${id}/report`, {
             method: "POST",
             body: JSON.stringify(request),
-        }),
-
-    comments: (id: string, page = 1) =>
-        apiRequest<CursorPage<Comment>>(
-            `/api/posts/${id}/comments?page=${page}`
-        ),
-
-    addComment: (id: string, text: string) =>
-        apiRequest<Comment>(`/api/posts/${id}/comments`, {
-            method: "POST",
-            body: JSON.stringify({ text }),
         }),
 };

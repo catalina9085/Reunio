@@ -162,3 +162,19 @@ export async function apiRequest<T>(
 
     return (await response.json()) as T;
 }
+
+/**
+ * Builds a query string from optional parameters. Omits `undefined`, `null` and `""`.
+ * Boolean `false` and numeric `0` are kept, because map flags and coordinates need them.
+ */
+export function toQueryString(query: object): string {
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(query)) {
+        if (value === undefined || value === null || value === "") continue;
+        params.append(key, String(value));
+    }
+
+    const text = params.toString();
+    return text ? `?${text}` : "";
+}

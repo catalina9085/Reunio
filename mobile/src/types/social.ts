@@ -45,6 +45,15 @@ export interface UserProfile {
 }
 
 /**
+ * Mirrors UpdateProfileRequestDto. Sent as multipart/form-data with an optional `profileImage`
+ * file part. Photo and `removeProfileImage` together are rejected by the API.
+ */
+export interface UpdateProfileRequest {
+    displayName: string;
+    removeProfileImage?: boolean;
+}
+
+/**
  * Mock / in-app notification used by the current screens.
  * Distinct from the API `Notification` DTO, which has no title, message, postId or isRead.
  */
