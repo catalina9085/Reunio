@@ -20,10 +20,15 @@ import { ReportFormFields } from "../../components/ReportFormFields";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { StepIndicator } from "../../components/StepIndicator";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { usePublishDraft } from "../../context/PublishDraftContext";
 import { useToast } from "../../context/ToastContext";
 import type { PostType } from "../../types/enums";
-import { validateReport, type ReportFormErrors } from "../../utils/validation";
+import {
+    validateReport,
+    validateReportForApi,
+    type ReportFormErrors,
+} from "../../utils/validation";
 
 export default function ReportFormScreen() {
     const { t } = useTranslation();
@@ -35,6 +40,7 @@ export default function ReportFormScreen() {
 
     const { draft, beginDraft, updateDraft, analyze, discardDraft } = usePublishDraft();
     const { showToast } = useToast();
+    const isDemo = useIsDemoSession();
 
     const [errors, setErrors] = useState<ReportFormErrors>({});
     const [discardOpen, setDiscardOpen] = useState(false);
@@ -53,7 +59,9 @@ export default function ReportFormScreen() {
     function handleContinue() {
         if (!draft) return;
 
-        const found = validateReport(draft, type);
+        const found = isDemo
+            ? validateReport(draft, type)
+            : validateReportForApi(draft, type);
         setErrors(found);
 
         if (Object.keys(found).length > 0) {
@@ -98,8 +106,21 @@ export default function ReportFormScreen() {
 
                 <PhotoPicker
                     photos={draft.photos}
-                    onChange={(photos) => updateDraft({ photos })}
+                    onChange={(photos) => {
+                        updateDraft({ photos });
+                        setErrors((current) => {
+                            if (!current.photos) return current;
+                            const next = { ...current };
+                            delete next.photos;
+                            return next;
+                        });
+                    }}
                 />
+                {errors.photos && (
+                    <Text style={styles.photoError}>
+                        {t(`validation.${errors.photos}`)}
+                    </Text>
+                )}
 
                 <ReportFormFields
                     type={type}
@@ -112,6 +133,12 @@ export default function ReportFormScreen() {
                             if ("locationDescription" in patch) delete next.locationDescription;
                             if ("incidentAt" in patch) delete next.incidentAt;
                             if ("description" in patch) delete next.description;
+                            if ("identifyingDetails" in patch || "color" in patch) {
+                                delete next.identifyingDetails;
+                            }
+                            if ("latitude" in patch || "longitude" in patch) {
+                                delete next.locationDescription;
+                            }
                             return next;
                         });
                     }}
@@ -164,6 +191,12 @@ const styles = StyleSheet.create({
         color: colors.secondaryText,
         marginTop: spacing.md,
         marginBottom: spacing.xl,
+    },
+    photoError: {
+        ...typography.caption,
+        color: colors.danger,
+        marginTop: -spacing.md,
+        marginBottom: spacing.lg,
     },
     discard: {
         ...typography.label,

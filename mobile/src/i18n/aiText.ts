@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 
+import type { AIAnalysis, PostMatch } from "../types/ai";
 import type { AIMessage, AppAIAnalysis, AppPostMatch } from "../types/ui";
 
 /**
@@ -14,26 +15,51 @@ function messageText(t: TFunction, group: string, message: AIMessage): string {
     });
 }
 
-export function matchReasonTexts(t: TFunction, match: AppPostMatch): string[] {
-    return match.matchReasonMessages
-        ? match.matchReasonMessages.map((message) => messageText(t, "matchReasons", message))
-        : match.matchReasons;
+export function matchReasonTexts(
+    t: TFunction,
+    match: AppPostMatch | PostMatch
+): string[] {
+    if ("matchReasonMessages" in match && match.matchReasonMessages) {
+        return match.matchReasonMessages.map((message) =>
+            messageText(t, "matchReasons", message)
+        );
+    }
+
+    if ("matchReasons" in match) return match.matchReasons;
+    return match.reasons ?? [];
 }
 
-export function observationTexts(t: TFunction, analysis: AppAIAnalysis): string[] {
-    return analysis.observationMessages
-        ? analysis.observationMessages.map((message) => messageText(t, "observations", message))
-        : analysis.observations;
+export function observationTexts(
+    t: TFunction,
+    analysis: AppAIAnalysis | AIAnalysis
+): string[] {
+    if ("observationMessages" in analysis && analysis.observationMessages) {
+        return analysis.observationMessages.map((message) =>
+            messageText(t, "observations", message)
+        );
+    }
+
+    return analysis.observations ?? [];
 }
 
-export function careRecommendationText(t: TFunction, analysis: AppAIAnalysis): string | null {
-    return analysis.careRecommendationMessage
-        ? messageText(t, "careRecommendations", analysis.careRecommendationMessage)
-        : analysis.careRecommendation;
+export function careRecommendationText(
+    t: TFunction,
+    analysis: AppAIAnalysis | AIAnalysis
+): string | null {
+    if ("careRecommendationMessage" in analysis && analysis.careRecommendationMessage) {
+        return messageText(t, "careRecommendations", analysis.careRecommendationMessage);
+    }
+
+    return analysis.careRecommendation;
 }
 
-export function disclaimerText(t: TFunction, analysis: AppAIAnalysis): string {
-    return analysis.disclaimerCode
-        ? t(`ai.disclaimers.${analysis.disclaimerCode}`)
-        : analysis.disclaimer;
+export function disclaimerText(
+    t: TFunction,
+    analysis: AppAIAnalysis | AIAnalysis
+): string {
+    if (analysis.disclaimerCode) {
+        return t(`ai.disclaimers.${analysis.disclaimerCode}`);
+    }
+
+    return "disclaimer" in analysis ? analysis.disclaimer : "";
 }

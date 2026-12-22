@@ -11,6 +11,7 @@ export interface ReportFormValues {
     latitude: number | null;
     longitude: number | null;
     incidentAt: Date;
+    photos?: string[];
 }
 
 /**
@@ -20,17 +21,32 @@ export interface ReportFormValues {
 export type ReportFormErrorCode =
     | "locationLost"
     | "locationFound"
+    | "coordinatesRequired"
+    | "photosRequired"
     | "futureDate"
-    | "descriptionTooLong";
+    | "descriptionTooLong"
+    | "identifyingTooLong"
+    | "locationTooLong";
 
 export type ReportFormErrors = Partial<
-    Record<"locationDescription" | "incidentAt" | "description", ReportFormErrorCode>
+    Record<
+        | "locationDescription"
+        | "incidentAt"
+        | "description"
+        | "photos"
+        | "identifyingDetails",
+        ReportFormErrorCode
+    >
 >;
 
 export const LIMITS = {
     name: 60,
     short: 120,
     description: 1500,
+    identifyingDetails: 1500,
+    locationDescription: 200,
+    photos: 4,
+    ticket: 16384,
 } as const;
 
 /**
@@ -57,6 +73,39 @@ export function validateReport(
 
     if (values.description.length > LIMITS.description) {
         errors.description = "descriptionTooLong";
+    }
+
+    return errors;
+}
+
+/**
+ * Extra checks that the API enforces on analyze and publish. Demo mode keeps
+ * the looser `validateReport` rules so the mock flow is unchanged.
+ */
+export function validateReportForApi(
+    values: ReportFormValues,
+    type: PostType
+): ReportFormErrors {
+    const errors = validateReport(values, type);
+
+    if (values.latitude === null || values.longitude === null) {
+        errors.locationDescription = "coordinatesRequired";
+    }
+
+    if (values.locationDescription.length > LIMITS.locationDescription) {
+        errors.locationDescription = "locationTooLong";
+    }
+
+    const identifying = [values.color.trim(), values.identifyingDetails.trim()]
+        .filter(Boolean)
+        .join("\n");
+
+    if (identifying.length > LIMITS.identifyingDetails) {
+        errors.identifyingDetails = "identifyingTooLong";
+    }
+
+    if (!values.photos || values.photos.length === 0) {
+        errors.photos = "photosRequired";
     }
 
     return errors;

@@ -6,15 +6,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "../../components/Button";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { useReports } from "../../context/ReportsContext";
+
+function routeParam(value: string | string[] | undefined): string | undefined {
+    if (Array.isArray(value)) return value[0];
+    return value;
+}
 
 export default function PublishedScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
-    const { id } = useLocalSearchParams<{ id?: string }>();
+    const { id: rawId, type: rawType } = useLocalSearchParams<{
+        id?: string | string[];
+        type?: string | string[];
+    }>();
+    const id = routeParam(rawId);
+    const type = routeParam(rawType);
+    const isDemo = useIsDemoSession();
     const { getPost } = useReports();
-    const post = id ? getPost(id) : undefined;
-    const isLost = post?.type !== "Found";
+    const post = isDemo && id ? getPost(id) : undefined;
+    const isLost = type ? type !== "Found" : post?.type !== "Found";
+    const canView = !!id && (isDemo ? !!post : true);
 
     return (
         <View
@@ -34,13 +47,13 @@ export default function PublishedScreen() {
             </View>
 
             <View style={styles.actions}>
-                {post && (
+                {canView && id && (
                     <Button
                         title={t("newReport.viewMyReport")}
                         icon="eye-outline"
                         onPress={() => {
                             router.dismissAll();
-                            router.push(`/report/${post.id}`);
+                            router.push(`/report/${id}`);
                         }}
                     />
                 )}

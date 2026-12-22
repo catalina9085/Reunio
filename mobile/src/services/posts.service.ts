@@ -1,5 +1,5 @@
-// Typed wrappers for the backend post endpoints. Not used by the screens yet;
-// they currently run on mock data (see data/mock.ts and services/mockAI.ts).
+// Typed wrappers for the backend post endpoints.
+// Read paths and the publish flow call these in a real session; demo mode stays on mock data.
 
 import { apiRequest, toQueryString } from "./api";
 import type { AnalyzePostResponse } from "../types/ai";

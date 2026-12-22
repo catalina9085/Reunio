@@ -37,6 +37,7 @@ export function LocationPicker({ label, value, onChange, error, required }: Prop
                 }
                 placeholder={t("location.placeholder")}
                 placeholderTextColor={colors.secondaryText}
+                maxLength={200}
             />
         </FieldShell>
     );

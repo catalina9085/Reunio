@@ -100,6 +100,7 @@ export function LocationPicker({ label, value, onChange, error, required }: Prop
                     placeholder={t("location.placeholder")}
                     placeholderTextColor={colors.secondaryText}
                     accessibilityLabel={label}
+                    maxLength={200}
                 />
                 {busy && <ActivityIndicator size="small" color={colors.primary} />}
             </View>

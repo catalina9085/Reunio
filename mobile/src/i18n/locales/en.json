@@ -74,6 +74,10 @@
             "Today": "Today",
             "Last7Days": "Last 7 days",
             "Last30Days": "Last 30 days"
+        },
+        "matchConfidence": {
+            "Possible": "Possible match",
+            "Likely": "Likely match"
         }
     },
     "status": {
@@ -106,8 +110,12 @@
     "validation": {
         "locationLost": "Tell us where your pet was last seen.",
         "locationFound": "Tell us where you found the animal.",
+        "coordinatesRequired": "Place a pin on the map, search for the address, or use your current location.",
+        "photosRequired": "Add at least one photo.",
         "futureDate": "The date and time can't be in the future.",
         "descriptionTooLong": "Please keep the description under {{max}} characters.",
+        "identifyingTooLong": "Please keep the colour and identifying details under {{max}} characters together.",
+        "locationTooLong": "Please keep the location under {{max}} characters.",
         "nameTooShort": "Your name must be at least 2 characters."
     },
     "errors": {
@@ -200,6 +208,10 @@
         "analysingLost": "Comparing your details and photos with found animals.",
         "analysingFound": "Checking lost reports and reviewing the photo.",
         "analyseError": "We couldn't analyse your report. You can try again.",
+        "analyseErrorPublish": "We couldn't analyse your report. You can try again or publish without AI suggestions.",
+        "aiUnavailable": "AI analysis is unavailable right now. You can still publish your report.",
+        "publishInProgress": "Your report is already being published.",
+        "footerNoteWithoutAi": "You can publish this report even though AI suggestions are unavailable.",
         "notice": "These are suggestions, not confirmed identifications. Open a report to compare details yourself.",
         "matchesSubtitleLost": "Found animals that may be your pet",
         "matchesSubtitleFound": "Lost pets that may be this animal",
@@ -222,7 +234,7 @@
         "aboutAnimal": "About the animal",
         "species": "Species",
         "speciesIfKnown": "Species, if known",
-        "speciesHint": "Choose Other if you're not sure.",
+        "speciesHint": "Choose Unknown if you're not sure.",
         "petName": "Pet name",
         "petNamePlaceholder": "e.g. Max",
         "breed": "Breed",

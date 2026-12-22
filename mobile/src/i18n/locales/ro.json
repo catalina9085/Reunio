@@ -74,6 +74,10 @@
             "Today": "Astăzi",
             "Last7Days": "Ultimele 7 zile",
             "Last30Days": "Ultimele 30 de zile"
+        },
+        "matchConfidence": {
+            "Possible": "Potrivire posibilă",
+            "Likely": "Potrivire probabilă"
         }
     },
     "status": {
@@ -107,8 +111,12 @@
     "validation": {
         "locationLost": "Spune-ne unde a fost văzut ultima dată animalul tău.",
         "locationFound": "Spune-ne unde ai găsit animalul.",
+        "coordinatesRequired": "Pune un pin pe hartă, caută adresa sau folosește locația ta curentă.",
+        "photosRequired": "Adaugă cel puțin o fotografie.",
         "futureDate": "Data și ora nu pot fi în viitor.",
         "descriptionTooLong": "Te rugăm să păstrezi descrierea sub {{max}} de caractere.",
+        "identifyingTooLong": "Te rugăm să păstrezi culoarea și semnele distinctive sub {{max}} de caractere împreună.",
+        "locationTooLong": "Te rugăm să păstrezi locația sub {{max}} de caractere.",
         "nameTooShort": "Numele trebuie să aibă cel puțin 2 caractere."
     },
     "errors": {
@@ -203,6 +211,10 @@
         "analysingLost": "Comparăm detaliile și fotografiile tale cu animalele găsite.",
         "analysingFound": "Verificăm anunțurile cu animale pierdute și analizăm fotografia.",
         "analyseError": "Nu am putut analiza anunțul. Poți încerca din nou.",
+        "analyseErrorPublish": "Nu am putut analiza anunțul. Poți încerca din nou sau îl poți publica fără sugestiile AI.",
+        "aiUnavailable": "Analiza AI nu este disponibilă acum. Îți poți publica totuși anunțul.",
+        "publishInProgress": "Anunțul tău este deja în curs de publicare.",
+        "footerNoteWithoutAi": "Poți publica acest anunț chiar dacă sugestiile AI nu sunt disponibile.",
         "notice": "Acestea sunt sugestii, nu identificări confirmate. Deschide un anunț pentru a compara singur detaliile.",
         "matchesSubtitleLost": "Animale găsite care ar putea fi animalul tău",
         "matchesSubtitleFound": "Animale pierdute care ar putea fi acest animal",
@@ -225,7 +237,7 @@
         "aboutAnimal": "Despre animal",
         "species": "Specie",
         "speciesIfKnown": "Specie, dacă o știi",
-        "speciesHint": "Alege „Altul” dacă nu ești sigur.",
+        "speciesHint": "Alege „Necunoscut” dacă nu ești sigur.",
         "petName": "Numele animalului",
         "petNamePlaceholder": "ex. Max",
         "breed": "Rasă",
