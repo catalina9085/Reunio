@@ -116,7 +116,8 @@
         "descriptionTooLong": "Please keep the description under {{max}} characters.",
         "identifyingTooLong": "Please keep the colour and identifying details under {{max}} characters together.",
         "locationTooLong": "Please keep the location under {{max}} characters.",
-        "nameTooShort": "Your name must be at least 2 characters."
+        "nameTooShort": "Your name must be at least 2 characters.",
+        "nameTooLong": "Your name must be at most {{max}} characters."
     },
     "errors": {
         "generic": "Something went wrong. Please check your connection and try again.",
@@ -135,7 +136,10 @@
         "markReadFailed": "Couldn't mark this notification as read. Please try again.",
         "markAllReadFailed": "Couldn't mark notifications as read. Please try again.",
         "preferencesLoadFailed": "Notification preferences couldn't be loaded. Please try again.",
-        "preferencesSaveFailed": "Couldn't save notification preferences. Please try again."
+        "preferencesSaveFailed": "Couldn't save notification preferences. Please try again.",
+        "profileSaveFailed": "Couldn't save your profile. Please try again.",
+        "accountDeleteFailed": "Couldn't delete your account. Please try again.",
+        "accountDeleteInProgress": "Account deletion is already in progress."
     },
     "home": {
         "greeting": "Hi, {{name}}",
@@ -416,9 +420,17 @@
         "changePhoto": "Change photo",
         "displayName": "Display name",
         "displayNameHint": "Shown on your reports and comments.",
+        "displayNameHintApi": "Shown on your reports and comments. {{min}}–{{max}} characters.",
         "email": "Email",
         "emailHint": "Managed by your Microsoft account.",
         "profileUpdated": "Profile updated.",
+        "savingProfile": "Saving profile…",
+        "photoTooLarge": "The profile photo must be 8 MB or smaller.",
+        "deleteAccount": "Delete account",
+        "deleteAccountTitle": "Delete your account?",
+        "deleteAccountMessage": "This removes your name, email and profile photo from Reunio. Your reports and comments stay visible under a deleted-user label. This cannot be undone.",
+        "deleteAccountDemoMessage": "This signs you out of the demo account and clears this demo session. No real Reunio account is deleted.",
+        "deleteAccountConfirm": "Delete account",
         "defaultName": "Reunio user",
         "profilePhotoA11y": "{{name}} profile photo"
     },
@@ -496,7 +508,7 @@
         },
         "choices": {
             "title": "Your choices",
-            "body": "You can edit or resolve your reports at any time. To delete your account and data, contact support from your account email."
+            "body": "You can edit or resolve your reports at any time. You can delete your account from the Account screen. Deletion removes your personal profile details; reports and comments stay visible as a deleted user."
         },
         "lastUpdated": "Reunio · Last updated October 2026"
     },

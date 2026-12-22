@@ -119,6 +119,8 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
     const analysisRequestId = useRef(0);
     const publishIdRef = useRef<string | null>(null);
     const publishingRef = useRef(false);
+    const sessionKey = user ? `${user.id}:${isDemo ? "demo" : "api"}` : "";
+    const sessionKeyRef = useRef(sessionKey);
 
     useEffect(() => {
         draftRef.current = draft;
@@ -144,6 +146,13 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
         setDraft(null);
         clearAnalysis();
     }, [clearAnalysis]);
+
+    useEffect(() => {
+        if (sessionKeyRef.current === sessionKey) return;
+        sessionKeyRef.current = sessionKey;
+        analysisRequestId.current += 1;
+        discardDraft();
+    }, [discardDraft, sessionKey]);
 
     const beginDraft = useCallback(
         (type: PostType) => {

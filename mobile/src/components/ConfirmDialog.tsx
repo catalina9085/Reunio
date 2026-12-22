@@ -34,11 +34,14 @@ export function ConfirmDialog({
             visible={visible}
             transparent
             animationType="fade"
-            onRequestClose={onCancel}
+            onRequestClose={loading ? undefined : onCancel}
             statusBarTranslucent
         >
             <View style={styles.root}>
-                <Pressable style={styles.backdrop} onPress={onCancel} />
+                <Pressable
+                    style={styles.backdrop}
+                    onPress={loading ? undefined : onCancel}
+                />
                 <View style={styles.dialog} accessibilityViewIsModal>
                     <Text style={styles.title}>{title}</Text>
                     <Text style={styles.message}>{message}</Text>
@@ -47,6 +50,7 @@ export function ConfirmDialog({
                             title={cancelLabel ?? t("common.cancel")}
                             variant="secondary"
                             onPress={onCancel}
+                            disabled={loading}
                             style={styles.action}
                         />
                         <Button

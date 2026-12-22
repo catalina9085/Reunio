@@ -117,7 +117,8 @@
         "descriptionTooLong": "Te rugăm să păstrezi descrierea sub {{max}} de caractere.",
         "identifyingTooLong": "Te rugăm să păstrezi culoarea și semnele distinctive sub {{max}} de caractere împreună.",
         "locationTooLong": "Te rugăm să păstrezi locația sub {{max}} de caractere.",
-        "nameTooShort": "Numele trebuie să aibă cel puțin 2 caractere."
+        "nameTooShort": "Numele trebuie să aibă cel puțin 2 caractere.",
+        "nameTooLong": "Numele trebuie să aibă cel mult {{max}} de caractere."
     },
     "errors": {
         "generic": "Ceva nu a funcționat. Verifică conexiunea și încearcă din nou.",
@@ -136,7 +137,10 @@
         "markReadFailed": "Notificarea nu a putut fi marcată ca citită. Încearcă din nou.",
         "markAllReadFailed": "Notificările nu au putut fi marcate ca citite. Încearcă din nou.",
         "preferencesLoadFailed": "Preferințele de notificare nu au putut fi încărcate. Încearcă din nou.",
-        "preferencesSaveFailed": "Preferințele de notificare nu au putut fi salvate. Încearcă din nou."
+        "preferencesSaveFailed": "Preferințele de notificare nu au putut fi salvate. Încearcă din nou.",
+        "profileSaveFailed": "Profilul nu a putut fi salvat. Încearcă din nou.",
+        "accountDeleteFailed": "Contul nu a putut fi șters. Încearcă din nou.",
+        "accountDeleteInProgress": "Ștergerea contului este deja în curs."
     },
     "home": {
         "greeting": "Salut, {{name}}",
@@ -422,9 +426,17 @@
         "changePhoto": "Schimbă fotografia",
         "displayName": "Nume afișat",
         "displayNameHint": "Afișat pe anunțurile și comentariile tale.",
+        "displayNameHintApi": "Afișat pe anunțurile și comentariile tale. {{min}}–{{max}} de caractere.",
         "email": "E-mail",
         "emailHint": "Gestionat de contul tău Microsoft.",
         "profileUpdated": "Profil actualizat.",
+        "savingProfile": "Se salvează profilul…",
+        "photoTooLarge": "Fotografia de profil trebuie să aibă cel mult 8 MB.",
+        "deleteAccount": "Șterge contul",
+        "deleteAccountTitle": "Ștergi contul?",
+        "deleteAccountMessage": "Această acțiune elimină numele, adresa de e-mail și fotografia de profil din Reunio. Anunțurile și comentariile tale rămân vizibile cu eticheta de utilizator șters. Acțiunea nu poate fi anulată.",
+        "deleteAccountDemoMessage": "Această acțiune te deconectează din contul demo și închide sesiunea demo. Nu se șterge niciun cont Reunio real.",
+        "deleteAccountConfirm": "Șterge contul",
         "defaultName": "Utilizator Reunio",
         "profilePhotoA11y": "Fotografie de profil: {{name}}"
     },
@@ -503,7 +515,7 @@
         },
         "choices": {
             "title": "Opțiunile tale",
-            "body": "Îți poți edita sau marca drept rezolvate anunțurile oricând. Pentru ștergerea contului și a datelor, contactează suportul de pe adresa de e-mail a contului."
+            "body": "Îți poți edita sau marca drept rezolvate anunțurile oricând. Îți poți șterge contul din ecranul Cont. Ștergerea elimină datele personale ale profilului; anunțurile și comentariile rămân vizibile ca utilizator șters."
         },
         "lastUpdated": "Reunio · Ultima actualizare: octombrie 2026"
     },

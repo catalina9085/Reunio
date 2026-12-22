@@ -9,9 +9,10 @@ type Props = {
     name: string;
     imageUrl?: string | null;
     size?: number;
+    onError?: () => void;
 };
 
-export function Avatar({ name, imageUrl, size = 32 }: Props) {
+export function Avatar({ name, imageUrl, size = 32, onError }: Props) {
     const { t } = useTranslation();
     const dimension = { width: size, height: size, borderRadius: size / 2 };
 
@@ -22,6 +23,7 @@ export function Avatar({ name, imageUrl, size = 32 }: Props) {
                 style={[styles.base, dimension]}
                 contentFit="cover"
                 accessibilityLabel={t("account.profilePhotoA11y", { name })}
+                onError={onError}
             />
         );
     }

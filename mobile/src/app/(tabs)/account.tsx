@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
@@ -9,7 +9,10 @@ import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { colors, radius, spacing, typography } from "../../constants/theme";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth, useIsDemoSession } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import { errorMessage } from "../../utils/cursor";
+import { isRemoteImageUrl } from "../../utils/profile";
 
 const MENU: { icon: keyof typeof Ionicons.glyphMap; labelKey: string; href: Href }[] = [
     { icon: "albums-outline", labelKey: "account.myReports", href: "/profile/my-reports" },
@@ -25,10 +28,49 @@ const MENU: { icon: keyof typeof Ionicons.glyphMap; labelKey: string; href: Href
 export default function AccountScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
-    const { user, signOut } = useAuth();
+    const { user, signOut, deleteAccount, refreshProfile } = useAuth();
+    const isDemo = useIsDemoSession();
+    const { showToast } = useToast();
     const [confirmOpen, setConfirmOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    const deleteLock = useRef(false);
+    const imageReloadTried = useRef(false);
+
+    useEffect(() => {
+        imageReloadTried.current = false;
+    }, [user?.profileImageUrl]);
 
     if (!user) return null;
+
+    function onAvatarError() {
+        if (isDemo || imageReloadTried.current) return;
+        if (!isRemoteImageUrl(user?.profileImageUrl)) return;
+        imageReloadTried.current = true;
+        void refreshProfile();
+    }
+
+    async function confirmDelete() {
+        if (deleteLock.current || deleting) return;
+
+        deleteLock.current = true;
+        setDeleting(true);
+        setDeleteError(null);
+
+        try {
+            await deleteAccount();
+            setDeleteOpen(false);
+        } catch (caught) {
+            const message = errorMessage(caught, t("errors.accountDeleteFailed"));
+            setDeleteError(message);
+            showToast(message, "error");
+        } finally {
+            deleteLock.current = false;
+            setDeleting(false);
+        }
+    }
 
     return (
         <ScrollView
@@ -42,7 +84,12 @@ export default function AccountScreen() {
             <Text style={styles.heading}>{t("tabs.account")}</Text>
 
             <View style={styles.profile}>
-                <Avatar name={user.displayName} imageUrl={user.profileImageUrl} size={84} />
+                <Avatar
+                    name={user.displayName}
+                    imageUrl={user.profileImageUrl}
+                    size={84}
+                    onError={onAvatarError}
+                />
                 <Text style={styles.name}>{user.displayName}</Text>
                 {user.email ? <Text style={styles.email}>{user.email}</Text> : null}
                 <Button
@@ -87,6 +134,24 @@ export default function AccountScreen() {
                 style={styles.logout}
             />
 
+            <Button
+                title={t("account.deleteAccount")}
+                variant="ghost"
+                icon="trash-outline"
+                onPress={() => {
+                    setDeleteError(null);
+                    setDeleteOpen(true);
+                }}
+                disabled={deleting}
+                style={styles.deleteAccount}
+            />
+
+            {deleteError ? (
+                <Text style={styles.deleteError} accessibilityLiveRegion="polite">
+                    {deleteError}
+                </Text>
+            ) : null}
+
             <ConfirmDialog
                 visible={confirmOpen}
                 title={t("account.logoutTitle")}
@@ -97,6 +162,25 @@ export default function AccountScreen() {
                 onConfirm={async () => {
                     setConfirmOpen(false);
                     await signOut();
+                }}
+            />
+
+            <ConfirmDialog
+                visible={deleteOpen}
+                title={t("account.deleteAccountTitle")}
+                message={
+                    isDemo
+                        ? t("account.deleteAccountDemoMessage")
+                        : t("account.deleteAccountMessage")
+                }
+                confirmLabel={t("account.deleteAccountConfirm")}
+                destructive
+                loading={deleting}
+                onCancel={() => {
+                    if (!deleting) setDeleteOpen(false);
+                }}
+                onConfirm={() => {
+                    void confirmDelete();
                 }}
             />
         </ScrollView>
@@ -167,5 +251,15 @@ const styles = StyleSheet.create({
     },
     logout: {
         marginTop: spacing.xxl,
+    },
+    deleteAccount: {
+        marginTop: spacing.md,
+    },
+    deleteError: {
+        ...typography.caption,
+        color: colors.danger,
+        fontWeight: "600",
+        textAlign: "center",
+        marginTop: spacing.sm,
     },
 });

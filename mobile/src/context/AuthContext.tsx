@@ -24,6 +24,7 @@ import {
 } from "../services/auth";
 import { usersService } from "../services/users.service";
 import type { UserProfile } from "../types/social";
+import { isUserProfile } from "../utils/profile";
 
 interface AuthContextValue {
     user: AuthUser | null;
@@ -37,15 +38,25 @@ interface AuthContextValue {
     signInAsDemo: () => void;
     signOut: () => Promise<void>;
     retryProfileLoad: () => Promise<void>;
+    /** Demo-only local patch. Real sessions must apply a confirmed server profile. */
     updateProfile: (
         patch: Partial<Pick<AuthUser, "displayName" | "profileImageUrl">>
     ) => void;
+    /** Stores a confirmed `UserProfileDto` on the current real session. */
+    applyProfile: (profile: UserProfile) => void;
+    /** Reloads `GET /api/users/me` without leaving the signed-in shell. */
+    refreshProfile: () => Promise<void>;
+    /**
+     * Real sessions: `DELETE /api/users/me`, then the same cleanup as sign-out.
+     * Demo sessions: local sign-out only. Failures leave the session signed in.
+     */
+    deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function userFromProfile(identity: EntraIdentity, profile: UserProfile): AuthUser {
-    if (!profile.id) {
+    if (!isUserProfile(profile)) {
         throw new Error(i18n.t("errors.profileLoadFailed"));
     }
 
@@ -74,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // restore a previous session's profile.
     const sessionEpochRef = useRef(0);
     const entraIdentityRef = useRef<EntraIdentity | null>(null);
+    const profileRefreshLock = useRef(false);
+    const deleteAccountLock = useRef(false);
 
     const loadLocalProfile = useCallback(async (identity: EntraIdentity, epoch: number) => {
         if (epoch !== sessionEpochRef.current) return;
@@ -167,6 +180,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const signInAsDemo = useCallback(() => {
         sessionEpochRef.current += 1;
         entraIdentityRef.current = null;
+        profileRefreshLock.current = false;
+        deleteAccountLock.current = false;
         setError(null);
         setProfileError(null);
         setIsLoading(false);
@@ -177,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const signOut = useCallback(async () => {
         sessionEpochRef.current += 1;
         entraIdentityRef.current = null;
+        profileRefreshLock.current = false;
         setUser(null);
         setError(null);
         setProfileError(null);
@@ -206,10 +222,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const updateProfile = useCallback<AuthContextValue["updateProfile"]>(
         (patch) => {
-            setUser((current) => (current ? { ...current, ...patch } : current));
+            setUser((current) => {
+                // Real sessions keep the last confirmed server profile until PUT succeeds.
+                if (!current || current.entraId !== null) return current;
+                return { ...current, ...patch };
+            });
         },
         []
     );
+
+    const applyProfile = useCallback<AuthContextValue["applyProfile"]>((profile) => {
+        const identity = entraIdentityRef.current;
+        if (!identity || !isUserProfile(profile)) return;
+
+        setUser((current) => {
+            if (!current || current.entraId === null) return current;
+            if (profile.id !== current.id) return current;
+            return userFromProfile(identity, profile);
+        });
+    }, []);
+
+    const refreshProfile = useCallback(async () => {
+        const identity = entraIdentityRef.current;
+        if (!identity || profileRefreshLock.current) return;
+
+        const epoch = sessionEpochRef.current;
+        profileRefreshLock.current = true;
+
+        try {
+            const profile = await usersService.getProfile();
+            if (epoch !== sessionEpochRef.current) return;
+            applyProfile(profile);
+        } catch {
+            // Keep the last confirmed profile. Image expiry is retried on the next failure.
+        } finally {
+            if (epoch === sessionEpochRef.current) {
+                profileRefreshLock.current = false;
+            }
+        }
+    }, [applyProfile]);
+
+    const deleteAccount = useCallback(async () => {
+        if (deleteAccountLock.current) {
+            throw new Error(i18n.t("errors.accountDeleteInProgress"));
+        }
+
+        const current = user;
+        if (!current) return;
+
+        deleteAccountLock.current = true;
+
+        try {
+            if (current.entraId !== null) {
+                await usersService.deleteAccount();
+            }
+
+            await signOut();
+        } finally {
+            deleteAccountLock.current = false;
+        }
+    }, [signOut, user]);
 
     const value = useMemo(
         () => ({
@@ -225,6 +297,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             signOut,
             retryProfileLoad,
             updateProfile,
+            applyProfile,
+            refreshProfile,
+            deleteAccount,
         }),
         [
             user,
@@ -238,6 +313,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             signOut,
             retryProfileLoad,
             updateProfile,
+            applyProfile,
+            refreshProfile,
+            deleteAccount,
         ]
     );
 

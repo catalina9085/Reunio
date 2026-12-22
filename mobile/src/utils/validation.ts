@@ -47,6 +47,9 @@ export const LIMITS = {
     locationDescription: 200,
     photos: 4,
     ticket: 16384,
+    displayNameMin: 2,
+    displayName: 100,
+    profilePhotoBytes: 8 * 1024 * 1024,
 } as const;
 
 /**
