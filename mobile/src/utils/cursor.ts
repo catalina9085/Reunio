@@ -22,3 +22,12 @@ export function errorMessage(caught: unknown, fallback: string): string {
         ? caught.message
         : fallback;
 }
+
+export function isAbortError(caught: unknown): boolean {
+    return caught instanceof Error && caught.name === "AbortError";
+}
+
+/** Drops later items that repeat an id already seen. */
+export function uniqueById<T extends { id: string }>(items: T[]): T[] {
+    return appendUniqueById([], items);
+}

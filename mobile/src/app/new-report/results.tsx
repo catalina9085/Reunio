@@ -17,6 +17,7 @@ import { useIsDemoSession } from "../../context/AuthContext";
 import { usePublishDraft } from "../../context/PublishDraftContext";
 import { usePostSync } from "../../context/PostSyncContext";
 import { useToast } from "../../context/ToastContext";
+import { useNearbyOrganizations } from "../../hooks/useNearbyOrganizations";
 import { usePostActions } from "../../hooks/usePostActions";
 import {
     careRecommendationText,
@@ -54,6 +55,20 @@ export default function AIResultsScreen() {
 
     const [publishing, setPublishing] = useState(false);
     const [published, setPublished] = useState(false);
+
+    const nearbyQuery =
+        !isDemo &&
+        draft?.type === "Found" &&
+        draft.latitude !== null &&
+        draft.longitude !== null
+            ? {
+                  latitude: draft.latitude,
+                  longitude: draft.longitude,
+                  radiusKm: 50,
+                  limit: 5,
+              }
+            : null;
+    const nearbyState = useNearbyOrganizations(nearbyQuery, nearbyQuery !== null);
 
     // Right after publishing the draft is cleared while we navigate away.
     if (published) return null;
@@ -95,8 +110,11 @@ export default function AIResultsScreen() {
 
     const condition: AppAIAnalysis | AIAnalysis | null =
         demoResult?.analysis ?? apiResult?.analysis ?? null;
-    const nearbyOrganizations: OrganizationSummary[] =
-        demoResult?.nearbyOrganizations ?? apiResult?.nearbyOrganizations ?? [];
+    const nearbyOrganizations: OrganizationSummary[] = isDemo
+        ? (demoResult?.nearbyOrganizations ?? [])
+        : nearbyState.status === "ready"
+          ? nearbyState.organizations
+          : (apiResult?.nearbyOrganizations ?? []);
 
     const reportType = draft.type;
 

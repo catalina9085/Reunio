@@ -23,7 +23,7 @@ type Props = {
 
 const PERIODS: DatePeriod[] = ["Today", "Last7Days", "Last30Days"];
 
-const SPECIES: AnimalSpecies[] = ["Dog", "Cat", "Other"];
+const SPECIES: AnimalSpecies[] = ["Dog", "Cat", "Other", "Unknown"];
 
 export function FiltersSheet({
     visible,

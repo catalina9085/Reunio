@@ -14,23 +14,23 @@ import { useTranslation } from "react-i18next";
 import MapView, { Marker, type Region } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EmptyState, ErrorState } from "../../components/EmptyState";
 import { FilterChip } from "../../components/FilterChip";
 import { FiltersSheet } from "../../components/FiltersSheet";
 import { OrganizationCard } from "../../components/OrganizationCard";
 import { ReportCard } from "../../components/ReportCard";
 import { SearchBar } from "../../components/SearchBar";
 import { colors, radius, shadows, spacing, typography } from "../../constants/theme";
-import { useReports } from "../../context/ReportsContext";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { organizations } from "../../data/mock";
+import { useMapMarkers, type MapPost } from "../../hooks/useMapMarkers";
+import { usePostActions } from "../../hooks/usePostActions";
 import { useFormat } from "../../i18n/useFormat";
 import type { OrganizationSummary } from "../../types/organizations";
-import type { AppPostSummary } from "../../types/ui";
 import { clusterItems, type ClusterInput } from "../../utils/cluster";
 import {
     EMPTY_ADVANCED_FILTERS,
     countActiveAdvancedFilters,
-    filterPosts,
     type AdvancedFilters,
 } from "../../utils/filters";
 import { haversineKm, regionContains, ROMANIA_REGION } from "../../utils/geo";
@@ -41,7 +41,7 @@ import {
 } from "../../utils/location";
 
 type MapItem =
-    | { kind: "post"; post: AppPostSummary }
+    | { kind: "post"; post: MapPost }
     | { kind: "org"; organization: OrganizationSummary };
 
 type Selection = { kind: "post" | "org"; id: string } | null;
@@ -65,7 +65,8 @@ export default function MapScreen() {
     const { speciesLabel, postTypeLabel } = useFormat();
     const insets = useSafeAreaInsets();
     const mapRef = useRef<MapView>(null);
-    const { posts, toggleSaved } = useReports();
+    const isDemo = useIsDemoSession();
+    const { toggleSaved } = usePostActions();
     const { showToast } = useToast();
 
     const [categories, setCategories] = useState<Categories>({
@@ -86,36 +87,26 @@ export default function MapScreen() {
     const [trackViews, setTrackViews] = useState(true);
     const [previewHeight, setPreviewHeight] = useState(0);
 
+    const markers = useMapMarkers(region, categories, advanced);
+    const posts = markers.posts;
+    const organizations = markers.organizations;
+
     // --- Data for the visible area ---------------------------------------------
 
     const items = useMemo<MapItem[]>(() => {
         const list: MapItem[] = [];
 
-        const visiblePosts = filterPosts(
-            posts.filter(
-                (post) =>
-                    post.status === "Active" &&
-                    post.latitude !== null &&
-                    post.longitude !== null &&
-                    ((post.type === "Lost" && categories.lost) ||
-                        (post.type === "Found" && categories.found))
-            ),
-            { search: "", type: "All", ...advanced, location: "" }
-        );
-
-        for (const post of visiblePosts) list.push({ kind: "post", post });
+        for (const post of posts) {
+            if (post.latitude === null || post.longitude === null) continue;
+            list.push({ kind: "post", post });
+        }
 
         for (const organization of organizations) {
-            if (
-                (organization.type === "NGO" && categories.ngo) ||
-                (organization.type === "VeterinaryClinic" && categories.clinic)
-            ) {
-                list.push({ kind: "org", organization });
-            }
+            list.push({ kind: "org", organization });
         }
 
         return list;
-    }, [posts, categories, advanced]);
+    }, [posts, organizations]);
 
     const clusters = useMemo(() => {
         const expanded: Region = {
@@ -125,22 +116,32 @@ export default function MapScreen() {
         };
 
         const inputs: ClusterInput<MapItem>[] = items
-            .map((item) => {
+            .map((item): ClusterInput<MapItem> | null => {
                 const point =
                     item.kind === "post"
                         ? { latitude: item.post.latitude, longitude: item.post.longitude }
                         : item.organization;
+
+                if (
+                    typeof point.latitude !== "number" ||
+                    typeof point.longitude !== "number" ||
+                    !Number.isFinite(point.latitude) ||
+                    !Number.isFinite(point.longitude)
+                ) {
+                    return null;
+                }
 
                 return {
                     id:
                         item.kind === "post"
                             ? `post-${item.post.id}`
                             : `org-${item.organization.id}`,
-                    latitude: point.latitude as number,
-                    longitude: point.longitude as number,
+                    latitude: point.latitude,
+                    longitude: point.longitude,
                     data: item,
                 };
             })
+            .filter((input): input is ClusterInput<MapItem> => input !== null)
             .filter((input) =>
                 regionContains(expanded, input.latitude, input.longitude)
             );
@@ -178,7 +179,7 @@ export default function MapScreen() {
                   )
                 : null,
         };
-    }, [selection, userLocation]);
+    }, [selection, userLocation, organizations]);
 
     // --- Search ------------------------------------------------------------------
 
@@ -213,7 +214,7 @@ export default function MapScreen() {
             .map((organization) => ({ kind: "org" as const, organization }));
 
         return [...postMatches, ...organizationMatches];
-    }, [query, posts, speciesLabel]);
+    }, [query, posts, organizations, speciesLabel]);
 
     function flyTo(coordinates: Coordinates, zoom = 0.05) {
         const next: Region = {
@@ -459,6 +460,32 @@ export default function MapScreen() {
                 </ScrollView>
             </View>
 
+            {!isDemo && markers.status === "loading" && items.length === 0 && (
+                <View style={styles.statusBanner} pointerEvents="none">
+                    <ActivityIndicator color={colors.primary} />
+                    <Text style={styles.statusText}>{t("map.loading")}</Text>
+                </View>
+            )}
+
+            {!isDemo && markers.status === "error" && (
+                <View style={styles.statusCard}>
+                    <ErrorState
+                        message={markers.error ?? t("map.loadFailed")}
+                        onRetry={markers.retry}
+                    />
+                </View>
+            )}
+
+            {!isDemo && markers.status === "ready" && items.length === 0 && (
+                <View style={styles.statusBanner} pointerEvents="none">
+                    <EmptyState
+                        icon="map-outline"
+                        title={t("map.emptyTitle")}
+                        message={t("map.emptyMessage")}
+                    />
+                </View>
+            )}
+
             {/* Locate me */}
             <Pressable
                 onPress={locateMe}
@@ -488,7 +515,9 @@ export default function MapScreen() {
                         <ReportCard
                             report={selectedPost}
                             onPress={() => router.push(`/report/${selectedPost.id}`)}
-                            onToggleSave={() => toggleSaved(selectedPost.id)}
+                            onToggleSave={() => {
+                                void toggleSaved(selectedPost.id, selectedPost.isSaved);
+                            }}
                         />
                     )}
                     {selectedOrganization && (
@@ -611,5 +640,30 @@ const styles = StyleSheet.create({
         position: "absolute",
         left: spacing.lg,
         right: spacing.lg,
+    },
+    statusBanner: {
+        position: "absolute",
+        left: spacing.lg,
+        right: spacing.lg,
+        bottom: spacing.xxl,
+        alignItems: "center",
+        gap: spacing.sm,
+        padding: spacing.md,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        ...shadows.card,
+    },
+    statusText: {
+        ...typography.caption,
+        color: colors.secondaryText,
+    },
+    statusCard: {
+        position: "absolute",
+        left: spacing.lg,
+        right: spacing.lg,
+        bottom: spacing.xxl,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        ...shadows.card,
     },
 });

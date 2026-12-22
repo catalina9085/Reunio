@@ -40,3 +40,33 @@ export function regionContains(
         Math.abs(longitude - region.longitude) <= region.longitudeDelta / 2
     );
 }
+
+export interface MapBounds {
+    minLatitude: number;
+    maxLatitude: number;
+    minLongitude: number;
+    maxLongitude: number;
+}
+
+const MIN_SPAN = 0.0001;
+
+/**
+ * Converts a map region (centre + deltas) into the bounding box `GET /api/map` expects.
+ * Values are clamped to valid WGS84 ranges. The backend rejects min >= max and antimeridian boxes,
+ * so a padded or world-scale viewport is clipped rather than wrapped.
+ */
+export function regionToMapBounds(region: Region, pad = 1): MapBounds | null {
+    const latDelta = Math.max(region.latitudeDelta * pad, MIN_SPAN);
+    const lonDelta = Math.max(region.longitudeDelta * pad, MIN_SPAN);
+
+    const minLatitude = Math.max(-90, region.latitude - latDelta / 2);
+    const maxLatitude = Math.min(90, region.latitude + latDelta / 2);
+    const minLongitude = Math.max(-180, region.longitude - lonDelta / 2);
+    const maxLongitude = Math.min(180, region.longitude + lonDelta / 2);
+
+    if (!(minLatitude < maxLatitude) || !(minLongitude < maxLongitude)) {
+        return null;
+    }
+
+    return { minLatitude, maxLatitude, minLongitude, maxLongitude };
+}

@@ -164,7 +164,11 @@
         "ngos": "NGOs",
         "clinics": "Clinics",
         "showMyLocation": "Show my location",
-        "webNotice": "The interactive map is available in the iOS and Android app."
+        "webNotice": "The interactive map is available in the iOS and Android app.",
+        "loading": "Loading map…",
+        "emptyTitle": "Nothing in this area",
+        "emptyMessage": "Try moving the map or changing your filters.",
+        "loadFailed": "Map markers couldn't be loaded."
     },
     "publish": {
         "title": "How can we help?",
@@ -352,6 +356,7 @@
     },
     "organization": {
         "notFound": "Organisation not found",
+        "loading": "Loading organisation…",
         "address": "Address",
         "openingHours": "Opening hours",
         "phone": "Phone",

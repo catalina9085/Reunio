@@ -4,21 +4,47 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/Button";
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState, ErrorState } from "../../components/EmptyState";
+import { LoadingView } from "../../components/LoadingView";
 import { openInMaps } from "../../components/LocationPreview";
 import { organizationColors } from "../../components/OrganizationCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, radius, spacing, typography } from "../../constants/theme";
-import { organizations } from "../../data/mock";
+import { useOrganizationDetails } from "../../hooks/useOrganizationDetails";
 import { useFormat } from "../../i18n/useFormat";
+
+function routeId(value: string | string[] | undefined): string | undefined {
+    if (Array.isArray(value)) return value[0];
+    return value;
+}
 
 export default function OrganizationDetailsScreen() {
     const { t } = useTranslation();
     const { organizationTypeLabel, openingHours } = useFormat();
-    const { id } = useLocalSearchParams<{ id: string }>();
-    const organization = organizations.find((item) => item.id === id);
+    const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
+    const id = routeId(rawId);
+    const details = useOrganizationDetails(id);
+    const organization = details.organization;
 
-    if (!organization) {
+    if (details.status === "loading") {
+        return (
+            <View style={styles.screen}>
+                <ScreenHeader />
+                <LoadingView title={t("organization.loading")} />
+            </View>
+        );
+    }
+
+    if (details.status === "error") {
+        return (
+            <View style={styles.screen}>
+                <ScreenHeader />
+                <ErrorState message={details.error ?? undefined} onRetry={details.retry} />
+            </View>
+        );
+    }
+
+    if (!organization || details.status === "notFound") {
         return (
             <View style={styles.screen}>
                 <ScreenHeader />

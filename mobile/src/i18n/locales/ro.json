@@ -167,7 +167,11 @@
         "ngos": "ONG-uri",
         "clinics": "Clinici",
         "showMyLocation": "Arată locația mea",
-        "webNotice": "Harta interactivă este disponibilă în aplicația pentru iOS și Android."
+        "webNotice": "Harta interactivă este disponibilă în aplicația pentru iOS și Android.",
+        "loading": "Se încarcă harta…",
+        "emptyTitle": "Nimic în această zonă",
+        "emptyMessage": "Încearcă să muți harta sau să schimbi filtrele.",
+        "loadFailed": "Marcajele de pe hartă nu au putut fi încărcate."
     },
     "publish": {
         "title": "Cu ce te putem ajuta?",
@@ -356,6 +360,7 @@
     },
     "organization": {
         "notFound": "Organizația nu a fost găsită",
+        "loading": "Se încarcă organizația…",
         "address": "Adresă",
         "openingHours": "Program",
         "phone": "Telefon",
