@@ -12,7 +12,7 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { SearchBar } from "../../components/SearchBar";
 import { colors, spacing, typography } from "../../constants/theme";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth, useIsDemoSession } from "../../context/AuthContext";
 import { useReports } from "../../context/ReportsContext";
 import { useDebounced } from "../../hooks/useDebounced";
 import { useFeed } from "../../hooks/useFeed";
@@ -27,6 +27,7 @@ export default function HomeScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const { user } = useAuth();
+    const isDemo = useIsDemoSession();
     const { toggleSaved } = useReports();
 
     const [search, setSearch] = useState("");
@@ -103,7 +104,7 @@ export default function HomeScreen() {
             {feed.status === "loading" ? (
                 <LoadingView title={t("home.loading")} />
             ) : feed.status === "error" ? (
-                <ErrorState onRetry={feed.retry} />
+                <ErrorState message={feed.error ?? undefined} onRetry={feed.retry} />
             ) : (
                 <FlatList
                     data={feed.items}
@@ -112,7 +113,9 @@ export default function HomeScreen() {
                         <ReportCard
                             report={item}
                             onPress={() => router.push(`/report/${item.id}`)}
-                            onToggleSave={() => toggleSaved(item.id)}
+                            onToggleSave={() => {
+                                if (isDemo) toggleSaved(item.id);
+                            }}
                         />
                     )}
                     ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+    ActivityIndicator,
     FlatList,
     KeyboardAvoidingView,
     Platform,
@@ -22,31 +23,44 @@ import { Button } from "../../../components/Button";
 import { CommentComposer } from "../../../components/CommentComposer";
 import { CommentItem } from "../../../components/CommentItem";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
-import { EmptyState } from "../../../components/EmptyState";
+import { EmptyState, ErrorState } from "../../../components/EmptyState";
+import { LoadingView } from "../../../components/LoadingView";
 import { LocationPreview, openInMaps } from "../../../components/LocationPreview";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { colors, radius, spacing, typography } from "../../../constants/theme";
+import { useIsDemoSession } from "../../../context/AuthContext";
 import { useReports } from "../../../context/ReportsContext";
 import { useToast } from "../../../context/ToastContext";
+import { usePostComments } from "../../../hooks/usePostComments";
+import { usePostDetails } from "../../../hooks/usePostDetails";
 import { useFormat } from "../../../i18n/useFormat";
 import type { ReportReason } from "../../../types/enums";
+import { authorDisplayName } from "../../../utils/authors";
 
 const COMMENTS_PAGE = 5;
 
 const REASONS: ReportReason[] = ["IncorrectInformation", "Spam", "InappropriateContent", "Other"];
 
+function routeId(value: string | string[] | undefined): string | undefined {
+    if (Array.isArray(value)) return value[0];
+    return value;
+}
+
 export default function ReportDetailsScreen() {
     const { t } = useTranslation();
     const { formatDate, formatDateTime, speciesLabel, speciesLabelLower } = useFormat();
-    const { id } = useLocalSearchParams<{ id: string }>();
+    const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
+    const id = routeId(rawId);
     const { width } = useWindowDimensions();
-    const { getPost, getComments, addComment, toggleSaved, resolvePost, reportPost } =
-        useReports();
+    const isDemo = useIsDemoSession();
+    const { addComment, toggleSaved, resolvePost, reportPost } = useReports();
     const { showToast } = useToast();
+    const reportState = usePostDetails(id);
+    const commentsState = usePostComments(id);
 
-    const post = getPost(id);
-    const comments = getComments(id);
+    const post = reportState.post;
+    const comments = commentsState.items;
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [resolveOpen, setResolveOpen] = useState(false);
@@ -56,8 +70,39 @@ export default function ReportDetailsScreen() {
     const [reporting, setReporting] = useState(false);
     const [imageIndex, setImageIndex] = useState(0);
     const [visibleComments, setVisibleComments] = useState(COMMENTS_PAGE);
+    const imageReloadTried = useRef(false);
 
-    if (!post) {
+    useEffect(() => {
+        imageReloadTried.current = false;
+    }, [id]);
+
+    const images = useMemo(
+        () =>
+            post
+                ? [...post.images].sort((a, b) => a.sortOrder - b.sortOrder)
+                : [],
+        [post]
+    );
+
+    if (reportState.status === "loading") {
+        return (
+            <View style={styles.screen}>
+                <ScreenHeader />
+                <LoadingView title={t("report.loading")} />
+            </View>
+        );
+    }
+
+    if (reportState.status === "error") {
+        return (
+            <View style={styles.screen}>
+                <ScreenHeader />
+                <ErrorState message={reportState.error ?? undefined} onRetry={reportState.retry} />
+            </View>
+        );
+    }
+
+    if (!post || reportState.status === "notFound") {
         return (
             <View style={styles.screen}>
                 <ScreenHeader />
@@ -78,11 +123,20 @@ export default function ReportDetailsScreen() {
         post.animalName ??
         t("report.unnamed", { species, speciesLower: speciesLabelLower(post.species) });
     const hasLocation = post.latitude !== null && post.longitude !== null;
-    const shownComments = comments.slice(0, visibleComments);
-    const hiddenComments = comments.length - shownComments.length;
+    const authorName = authorDisplayName(post.author, t("common.deletedUser"));
+    const shownComments = commentsState.paginatesLocally
+        ? comments.slice(0, visibleComments)
+        : comments;
+    const hiddenComments = commentsState.paginatesLocally
+        ? comments.length - shownComments.length
+        : 0;
+    const commentCount = isDemo ? comments.length : post.commentCount;
+    const commentsReady = commentsState.status === "ready";
+    const commentsEmpty =
+        commentsReady && comments.length === 0 && commentCount === 0;
 
     async function submitReport() {
-        if (!reason) return;
+        if (!reason || !isDemo) return;
 
         setReporting(true);
         try {
@@ -154,10 +208,10 @@ export default function ReportDetailsScreen() {
                 contentContainerStyle={styles.content}
             >
                 {/* Gallery */}
-                {post.images.length > 0 ? (
+                {images.length > 0 ? (
                     <View>
                         <FlatList
-                            data={post.images}
+                            data={images}
                             keyExtractor={(image) => image.id}
                             horizontal
                             pagingEnabled
@@ -173,13 +227,18 @@ export default function ReportDetailsScreen() {
                                     style={{ width, height: 320 }}
                                     contentFit="cover"
                                     transition={150}
+                                    onError={() => {
+                                        if (isDemo || imageReloadTried.current) return;
+                                        imageReloadTried.current = true;
+                                        reportState.reload();
+                                    }}
                                 />
                             )}
                         />
                         {resolved && <View style={styles.resolvedOverlay} pointerEvents="none" />}
-                        {post.images.length > 1 && (
+                        {images.length > 1 && (
                             <View style={styles.dots}>
-                                {post.images.map((image, index) => (
+                                {images.map((image, index) => (
                                     <View
                                         key={image.id}
                                         style={[styles.dot, index === imageIndex && styles.dotActive]}
@@ -217,15 +276,15 @@ export default function ReportDetailsScreen() {
                     {/* Author */}
                     <View style={styles.author}>
                         <Avatar
-                            name={post.author.displayName}
+                            name={authorName}
                             imageUrl={post.author.profileImageUrl}
                             size={40}
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={styles.authorName}>
                                 {post.isOwner
-                                    ? t("report.authorYou", { name: post.author.displayName })
-                                    : post.author.displayName}
+                                    ? t("report.authorYou", { name: authorName })
+                                    : authorName}
                             </Text>
                             <Text style={styles.authorMeta}>
                                 {t("report.published", { date: formatDate(post.createdAt) })}
@@ -257,7 +316,9 @@ export default function ReportDetailsScreen() {
                                     title={post.isSaved ? t("account.saved") : t("report.save")}
                                     variant={post.isSaved ? "secondary" : "primary"}
                                     icon={post.isSaved ? "bookmark" : "bookmark-outline"}
-                                    onPress={() => toggleSaved(post.id)}
+                                    onPress={() => {
+                                        if (isDemo) toggleSaved(post.id);
+                                    }}
                                 />
                                 {hasLocation && (
                                     <Button
@@ -317,11 +378,21 @@ export default function ReportDetailsScreen() {
                     <View style={styles.commentsHeader}>
                         <Text style={styles.sectionTitleInline}>{t("comments.title")}</Text>
                         <View style={styles.countBadge}>
-                            <Text style={styles.countText}>{comments.length}</Text>
+                            <Text style={styles.countText}>{commentCount}</Text>
                         </View>
                     </View>
 
-                    {comments.length === 0 ? (
+                    {commentsState.status === "loading" ? (
+                        <View style={styles.noComments}>
+                            <ActivityIndicator color={colors.primary} />
+                            <Text style={styles.noCommentsText}>{t("comments.loading")}</Text>
+                        </View>
+                    ) : commentsState.status === "error" ? (
+                        <ErrorState
+                            message={commentsState.error ?? t("comments.loadFailed")}
+                            onRetry={commentsState.retry}
+                        />
+                    ) : commentsEmpty ? (
                         <View style={styles.noComments}>
                             <Ionicons name="chatbubbles-outline" size={28} color={colors.secondaryText} />
                             <Text style={styles.noCommentsText}>
@@ -344,6 +415,14 @@ export default function ReportDetailsScreen() {
                                     }
                                 />
                             )}
+                            {!commentsState.paginatesLocally && commentsState.hasMore && (
+                                <Button
+                                    title={t("comments.loadMoreUnknown")}
+                                    variant="ghost"
+                                    loading={commentsState.isLoadingMore}
+                                    onPress={() => void commentsState.loadMore()}
+                                />
+                            )}
                         </View>
                     )}
                 </View>
@@ -351,6 +430,8 @@ export default function ReportDetailsScreen() {
 
             <CommentComposer
                 onSubmit={async (text) => {
+                    if (!isDemo) throw new Error(t("comments.sendUnavailable"));
+
                     await addComment(post.id, text);
                     // Make sure the new comment is on screen.
                     setVisibleComments(Number.MAX_SAFE_INTEGER);
@@ -452,6 +533,7 @@ export default function ReportDetailsScreen() {
                 onCancel={() => setResolveOpen(false)}
                 onConfirm={() => {
                     setResolveOpen(false);
+                    if (!isDemo) return;
                     resolvePost(post.id);
                     showToast(t("report.resolvedToast"));
                 }}

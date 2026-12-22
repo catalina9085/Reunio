@@ -256,3 +256,9 @@ export function useCurrentUser(): AuthUser {
     if (!user) throw new Error("No signed-in user");
     return user;
 }
+
+/** Demo sign-in has no Entra identity and must keep using local mock data. */
+export function useIsDemoSession(): boolean {
+    const { user } = useAuth();
+    return !!user && user.entraId === null;
+}

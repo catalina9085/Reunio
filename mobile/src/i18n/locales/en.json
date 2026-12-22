@@ -14,7 +14,8 @@
         "required": "Required",
         "saveChanges": "Save changes",
         "search": "Search…",
-        "tryAgain": "Try again"
+        "tryAgain": "Try again",
+        "deletedUser": "Deleted user"
     },
     "app": {
         "restoringSession": "Restoring your session…",
@@ -288,6 +289,7 @@
         "removeSaved": "Remove from saved",
         "notFoundTitle": "Report not found",
         "notFoundMessage": "It may have been removed.",
+        "loading": "Loading report…",
         "cantEditTitle": "You can't edit this report",
         "cantEditMessage": "Only the author can edit a report.",
         "updatedToast": "Report updated.",
@@ -324,6 +326,10 @@
         "empty": "No comments yet. Be the first to help.",
         "loadMore_one": "Load {{count}} more comment",
         "loadMore_other": "Load {{count}} more comments",
+        "loadMoreUnknown": "Load more comments",
+        "loading": "Loading comments…",
+        "loadFailed": "Couldn't load comments.",
+        "sendUnavailable": "Sending comments is not available yet.",
         "placeholder": "Write a comment...",
         "writeA11y": "Write a comment",
         "sendA11y": "Send comment",
@@ -376,6 +382,7 @@
         "profilePhotoA11y": "{{name}} profile photo"
     },
     "myReports": {
+        "loading": "Loading your reports…",
         "total": "{{count}} in total",
         "resolvedNote": "Resolved · kept in your history",
         "emptyTitle": "No reports yet",
@@ -385,6 +392,7 @@
         "publishCta": "Publish a report"
     },
     "saved": {
+        "loading": "Loading saved reports…",
         "count_one": "{{count}} saved",
         "count_other": "{{count}} saved",
         "emptyTitle": "Nothing saved yet",

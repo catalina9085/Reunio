@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { colors, radius, shadows, spacing, typography } from "../constants/theme";
 import { useFormat } from "../i18n/useFormat";
 import type { AppPostSummary } from "../types/ui";
+import { authorDisplayName } from "../utils/authors";
 import { Avatar } from "./Avatar";
 import { BookmarkButton } from "./BookmarkButton";
 import { StatusBadge } from "./StatusBadge";
@@ -30,6 +31,7 @@ export function ReportCard({ report, onPress, onToggleSave }: Props) {
         report.animalName ??
         t("report.unnamed", { species, speciesLower: speciesLabelLower(report.species) });
     const subtitle = report.breed ? `${species} · ${report.breed}` : species;
+    const authorName = authorDisplayName(report.author, t("common.deletedUser"));
 
     return (
         <Pressable
@@ -87,12 +89,12 @@ export function ReportCard({ report, onPress, onToggleSave }: Props) {
 
                 <View style={styles.footer}>
                     <Avatar
-                        name={report.author.displayName}
+                        name={authorName}
                         imageUrl={report.author.profileImageUrl}
                         size={20}
                     />
                     <Text style={styles.author} numberOfLines={1}>
-                        {report.author.displayName}
+                        {authorName}
                     </Text>
                     {report.incidentAt && (
                         <Text style={styles.date}>{formatDate(report.incidentAt)}</Text>

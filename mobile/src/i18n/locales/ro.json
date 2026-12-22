@@ -14,7 +14,8 @@
         "required": "Obligatoriu",
         "saveChanges": "Salvează modificările",
         "search": "Caută…",
-        "tryAgain": "Încearcă din nou"
+        "tryAgain": "Încearcă din nou",
+        "deletedUser": "Utilizator șters"
     },
     "app": {
         "restoringSession": "Se restaurează sesiunea…",
@@ -291,6 +292,7 @@
         "removeSaved": "Elimină din salvate",
         "notFoundTitle": "Anunțul nu a fost găsit",
         "notFoundMessage": "Este posibil să fi fost șters.",
+        "loading": "Se încarcă anunțul…",
         "cantEditTitle": "Nu poți edita acest anunț",
         "cantEditMessage": "Doar autorul poate edita un anunț.",
         "updatedToast": "Anunț actualizat.",
@@ -328,6 +330,10 @@
         "loadMore_one": "Încarcă încă {{count}} comentariu",
         "loadMore_few": "Încarcă încă {{count}} comentarii",
         "loadMore_other": "Încarcă încă {{count}} de comentarii",
+        "loadMoreUnknown": "Încarcă mai multe comentarii",
+        "loading": "Se încarcă comentariile…",
+        "loadFailed": "Comentariile nu au putut fi încărcate.",
+        "sendUnavailable": "Trimiterea comentariilor nu este disponibilă încă.",
         "placeholder": "Scrie un comentariu...",
         "writeA11y": "Scrie un comentariu",
         "sendA11y": "Trimite comentariul",
@@ -382,6 +388,7 @@
         "profilePhotoA11y": "Fotografie de profil: {{name}}"
     },
     "myReports": {
+        "loading": "Se încarcă anunțurile tale…",
         "total": "{{count}} în total",
         "resolvedNote": "Rezolvat · păstrat în istoric",
         "emptyTitle": "Niciun anunț încă",
@@ -391,6 +398,7 @@
         "publishCta": "Publică un anunț"
     },
     "saved": {
+        "loading": "Se încarcă anunțurile salvate…",
         "count_one": "{{count}} salvat",
         "count_few": "{{count}} salvate",
         "count_other": "{{count}} salvate",

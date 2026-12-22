@@ -1,38 +1,51 @@
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState, ErrorState } from "../../components/EmptyState";
 import { FilterChip } from "../../components/FilterChip";
+import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { useReports } from "../../context/ReportsContext";
 import { useToast } from "../../context/ToastContext";
+import { useFillFilteredPages, useMyPosts } from "../../hooks/useMyPosts";
 
 type Tab = "All" | "Active" | "Resolved";
 
 export default function MyReportsScreen() {
     const { t } = useTranslation();
-    const { posts, toggleSaved, resolvePost } = useReports();
+    const isDemo = useIsDemoSession();
+    const { toggleSaved, resolvePost } = useReports();
     const { showToast } = useToast();
+    const mine = useMyPosts();
 
     const [tab, setTab] = useState<Tab>("All");
     const [resolvingId, setResolvingId] = useState<string | null>(null);
 
-    const mine = posts.filter((post) => post.isOwner);
-    const visible = mine.filter(
+    const visible = mine.items.filter(
         (post) => tab === "All" || post.status === tab
+    );
+
+    useFillFilteredPages(
+        visible.length,
+        mine.hasMore,
+        mine.status,
+        mine.isLoadingMore,
+        mine.loadMoreFailed,
+        mine.loadMore
     );
 
     return (
         <View style={styles.screen}>
             <ScreenHeader
                 title={t("account.myReports")}
-                subtitle={t("myReports.total", { count: mine.length })}
+                subtitle={t("myReports.total", { count: mine.total })}
             />
 
             <View style={styles.tabs}>
@@ -46,55 +59,78 @@ export default function MyReportsScreen() {
                 ))}
             </View>
 
-            <FlatList
-                data={visible}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.list}
-                showsVerticalScrollIndicator={false}
-                ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-                renderItem={({ item }) => (
-                    <View style={styles.block}>
-                        <ReportCard
-                            report={item}
-                            onPress={() => router.push(`/report/${item.id}`)}
-                            onToggleSave={() => toggleSaved(item.id)}
-                        />
+            {mine.status === "loading" ? (
+                <LoadingView title={t("myReports.loading")} />
+            ) : mine.status === "error" ? (
+                <ErrorState message={mine.error ?? undefined} onRetry={mine.retry} />
+            ) : (
+                <FlatList
+                    data={visible}
+                    keyExtractor={(item) => item.id}
+                    contentContainerStyle={styles.list}
+                    showsVerticalScrollIndicator={false}
+                    ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
+                    onEndReached={mine.loadMore}
+                    onEndReachedThreshold={0.4}
+                    refreshing={mine.isRefreshing}
+                    onRefresh={mine.refresh}
+                    renderItem={({ item }) => (
+                        <View style={styles.block}>
+                            <ReportCard
+                                report={item}
+                                onPress={() => router.push(`/report/${item.id}`)}
+                                onToggleSave={() => {
+                                    if (isDemo) toggleSaved(item.id);
+                                }}
+                            />
 
-                        {/* Management actions live outside the card. */}
-                        {item.status === "Active" ? (
-                            <View style={styles.actions}>
-                                <ActionButton
-                                    icon="create-outline"
-                                    label={t("common.edit")}
-                                    onPress={() => router.push(`/report/${item.id}/edit`)}
-                                />
-                                <ActionButton
-                                    icon="checkmark-circle-outline"
-                                    label={t("report.markResolved")}
-                                    onPress={() => setResolvingId(item.id)}
-                                />
-                            </View>
+                            {/* Management actions live outside the card. */}
+                            {item.status === "Active" ? (
+                                <View style={styles.actions}>
+                                    <ActionButton
+                                        icon="create-outline"
+                                        label={t("common.edit")}
+                                        onPress={() => router.push(`/report/${item.id}/edit`)}
+                                    />
+                                    <ActionButton
+                                        icon="checkmark-circle-outline"
+                                        label={t("report.markResolved")}
+                                        onPress={() => setResolvingId(item.id)}
+                                    />
+                                </View>
+                            ) : (
+                                <Text style={styles.resolvedNote}>
+                                    {t("myReports.resolvedNote")}
+                                </Text>
+                            )}
+                        </View>
+                    )}
+                    ListFooterComponent={
+                        mine.isLoadingMore ? (
+                            <ActivityIndicator style={styles.footer} color={colors.primary} />
+                        ) : visible.length > 0 && !mine.hasMore ? (
+                            <Text style={styles.end}>{t("common.caughtUp")}</Text>
+                        ) : undefined
+                    }
+                    ListEmptyComponent={
+                        mine.hasMore || mine.isLoadingMore ? (
+                            <ActivityIndicator style={styles.footer} color={colors.primary} />
                         ) : (
-                            <Text style={styles.resolvedNote}>
-                                {t("myReports.resolvedNote")}
-                            </Text>
-                        )}
-                    </View>
-                )}
-                ListEmptyComponent={
-                    <EmptyState
-                        icon="albums-outline"
-                        title={
-                            tab === "All"
-                                ? t("myReports.emptyTitle")
-                                : t(`myReports.empty${tab}`)
-                        }
-                        message={t("myReports.emptyMessage")}
-                        actionLabel={tab === "All" ? t("myReports.publishCta") : undefined}
-                        onAction={() => router.replace("/publish")}
-                    />
-                }
-            />
+                            <EmptyState
+                                icon="albums-outline"
+                                title={
+                                    tab === "All"
+                                        ? t("myReports.emptyTitle")
+                                        : t(`myReports.empty${tab}`)
+                                }
+                                message={t("myReports.emptyMessage")}
+                                actionLabel={tab === "All" ? t("myReports.publishCta") : undefined}
+                                onAction={() => router.replace("/publish")}
+                            />
+                        )
+                    }
+                />
+            )}
 
             <ConfirmDialog
                 visible={resolvingId !== null}
@@ -103,9 +139,9 @@ export default function MyReportsScreen() {
                 confirmLabel={t("report.markResolved")}
                 onCancel={() => setResolvingId(null)}
                 onConfirm={() => {
-                    if (resolvingId) resolvePost(resolvingId);
+                    if (isDemo && resolvingId) resolvePost(resolvingId);
                     setResolvingId(null);
-                    showToast(t("report.resolvedToast"));
+                    if (isDemo) showToast(t("report.resolvedToast"));
                 }}
             />
         </View>
@@ -176,5 +212,14 @@ const styles = StyleSheet.create({
         ...typography.caption,
         color: colors.secondaryText,
         paddingHorizontal: spacing.sm,
+    },
+    footer: {
+        paddingVertical: spacing.xl,
+    },
+    end: {
+        ...typography.caption,
+        color: colors.secondaryText,
+        textAlign: "center",
+        paddingVertical: spacing.xl,
     },
 });

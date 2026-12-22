@@ -1,24 +1,28 @@
 import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import { colors, spacing, typography } from "../constants/theme";
 import type { Comment } from "../types/social";
 import { useFormat } from "../i18n/useFormat";
+import { authorDisplayName } from "../utils/authors";
 import { Avatar } from "./Avatar";
 
 export function CommentItem({ comment }: { comment: Comment }) {
+    const { t } = useTranslation();
     const { timeAgo } = useFormat();
+    const authorName = authorDisplayName(comment.author, t("common.deletedUser"));
 
     return (
         <View style={styles.row}>
             <Avatar
-                name={comment.author.displayName}
+                name={authorName}
                 imageUrl={comment.author.profileImageUrl}
                 size={36}
             />
             <View style={styles.body}>
                 <View style={styles.header}>
                     <Text style={styles.author} numberOfLines={1}>
-                        {comment.author.displayName}
+                        {authorName}
                     </Text>
                     <Text style={styles.time}>{timeAgo(comment.createdAt)}</Text>
                 </View>
