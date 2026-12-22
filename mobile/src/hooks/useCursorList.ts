@@ -28,10 +28,17 @@ export function useCursorList<T extends { id: string }>(
 
     const requestId = useRef(0);
     const fetchPageRef = useRef(fetchPage);
+    const nextCursorRef = useRef<string | null>(null);
+    const loadLock = useRef(false);
 
     useEffect(() => {
         fetchPageRef.current = fetchPage;
     }, [fetchPage]);
+
+    const setCursor = useCallback((cursor: string | null) => {
+        nextCursorRef.current = cursor;
+        setNextCursor(cursor);
+    }, []);
 
     const loadFirst = useCallback(
         async (mode: "replace" | "refresh") => {
@@ -46,7 +53,7 @@ export function useCursorList<T extends { id: string }>(
             else {
                 setStatus("loading");
                 setItems([]);
-                setNextCursor(null);
+                setCursor(null);
             }
 
             try {
@@ -54,7 +61,7 @@ export function useCursorList<T extends { id: string }>(
                 if (id !== requestId.current) return;
 
                 setItems(page.items);
-                setNextCursor(page.nextCursor);
+                setCursor(page.nextCursor);
                 setStatus("ready");
             } catch (caught) {
                 if (id !== requestId.current) return;
@@ -63,13 +70,13 @@ export function useCursorList<T extends { id: string }>(
                 setStatus("error");
                 if (mode !== "refresh") {
                     setItems([]);
-                    setNextCursor(null);
+                    setCursor(null);
                 }
             } finally {
                 if (id === requestId.current) setIsRefreshing(false);
             }
         },
-        [enabled]
+        [enabled, setCursor]
     );
 
     useEffect(() => {
@@ -94,8 +101,11 @@ export function useCursorList<T extends { id: string }>(
             return;
         }
 
+        if (loadLock.current) return;
+
         const id = requestId.current;
         const cursor = nextCursor;
+        loadLock.current = true;
         setIsLoadingMore(true);
 
         try {
@@ -103,15 +113,54 @@ export function useCursorList<T extends { id: string }>(
             if (id !== requestId.current) return;
 
             setItems((current) => appendUniqueById(current, page.items));
-            setNextCursor(page.nextCursor);
+            setCursor(page.nextCursor);
             setLoadMoreFailed(false);
         } catch {
             // Keep the pages already on screen. Auto-fill must not retry in a loop.
             if (id === requestId.current) setLoadMoreFailed(true);
         } finally {
+            loadLock.current = false;
             if (id === requestId.current) setIsLoadingMore(false);
         }
-    }, [enabled, status, isLoadingMore, isRefreshing, nextCursor]);
+    }, [enabled, status, isLoadingMore, isRefreshing, nextCursor, setCursor]);
+
+    const appendItems = useCallback((incoming: T[]) => {
+        if (incoming.length === 0) return;
+        setItems((current) => appendUniqueById(current, incoming));
+    }, []);
+
+    const loadRemaining = useCallback(async () => {
+        if (!enabled) return;
+
+        const id = requestId.current;
+
+        while (nextCursorRef.current) {
+            if (id !== requestId.current) return;
+            if (loadLock.current) {
+                await new Promise((resolve) => setTimeout(resolve, 40));
+                continue;
+            }
+
+            const cursor = nextCursorRef.current;
+            loadLock.current = true;
+            setIsLoadingMore(true);
+
+            try {
+                const page = await fetchPageRef.current(cursor);
+                if (id !== requestId.current) return;
+
+                setItems((current) => appendUniqueById(current, page.items));
+                setCursor(page.nextCursor === cursor ? null : page.nextCursor);
+                setLoadMoreFailed(false);
+            } catch (caught) {
+                if (id === requestId.current) setLoadMoreFailed(true);
+                throw caught;
+            } finally {
+                loadLock.current = false;
+                if (id === requestId.current) setIsLoadingMore(false);
+            }
+        }
+    }, [enabled, setCursor]);
 
     const refresh = useCallback(() => loadFirst("refresh"), [loadFirst]);
     const retry = useCallback(() => loadFirst("replace"), [loadFirst]);
@@ -128,6 +177,8 @@ export function useCursorList<T extends { id: string }>(
             loadMore,
             refresh,
             retry,
+            appendItems,
+            loadRemaining,
         };
     }
 
@@ -142,5 +193,7 @@ export function useCursorList<T extends { id: string }>(
         loadMore,
         refresh,
         retry,
+        appendItems,
+        loadRemaining,
     };
 }

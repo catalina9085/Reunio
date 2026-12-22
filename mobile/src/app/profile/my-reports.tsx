@@ -11,22 +11,22 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, spacing, typography } from "../../constants/theme";
-import { useIsDemoSession } from "../../context/AuthContext";
-import { useReports } from "../../context/ReportsContext";
 import { useToast } from "../../context/ToastContext";
 import { useFillFilteredPages, useMyPosts } from "../../hooks/useMyPosts";
+import { usePostActions } from "../../hooks/usePostActions";
+import { errorMessage } from "../../utils/cursor";
 
 type Tab = "All" | "Active" | "Resolved";
 
 export default function MyReportsScreen() {
     const { t } = useTranslation();
-    const isDemo = useIsDemoSession();
-    const { toggleSaved, resolvePost } = useReports();
+    const { toggleSaved, resolvePost } = usePostActions();
     const { showToast } = useToast();
     const mine = useMyPosts();
 
     const [tab, setTab] = useState<Tab>("All");
     const [resolvingId, setResolvingId] = useState<string | null>(null);
+    const [resolving, setResolving] = useState(false);
 
     const visible = mine.items.filter(
         (post) => tab === "All" || post.status === tab
@@ -80,7 +80,7 @@ export default function MyReportsScreen() {
                                 report={item}
                                 onPress={() => router.push(`/report/${item.id}`)}
                                 onToggleSave={() => {
-                                    if (isDemo) toggleSaved(item.id);
+                                    void toggleSaved(item.id, item.isSaved);
                                 }}
                             />
 
@@ -137,11 +137,29 @@ export default function MyReportsScreen() {
                 title={t("report.resolveTitle")}
                 message={t("report.resolveMessage")}
                 confirmLabel={t("report.markResolved")}
-                onCancel={() => setResolvingId(null)}
+                loading={resolving}
+                onCancel={() => {
+                    if (!resolving) setResolvingId(null);
+                }}
                 onConfirm={() => {
-                    if (isDemo && resolvingId) resolvePost(resolvingId);
-                    setResolvingId(null);
-                    if (isDemo) showToast(t("report.resolvedToast"));
+                    if (!resolvingId || resolving) return;
+                    void (async () => {
+                        setResolving(true);
+                        try {
+                            const resolvedOk = await resolvePost(resolvingId);
+                            if (!resolvedOk) return;
+                            setResolvingId(null);
+                            showToast(t("report.resolvedToast"));
+                            void mine.refresh();
+                        } catch (caught) {
+                            showToast(
+                                errorMessage(caught, t("errors.resolveFailed")),
+                                "error"
+                            );
+                        } finally {
+                            setResolving(false);
+                        }
+                    })();
                 }}
             />
         </View>

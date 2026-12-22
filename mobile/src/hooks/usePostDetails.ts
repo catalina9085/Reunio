@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useIsDemoSession } from "../context/AuthContext";
+import { usePostSync } from "../context/PostSyncContext";
 import { useReports } from "../context/ReportsContext";
 import i18n from "../i18n";
 import { ApiError } from "../services/api";
@@ -31,6 +32,7 @@ function useDemoPostDetails(id: string | undefined, enabled: boolean) {
 }
 
 function useApiPostDetails(id: string | undefined, enabled: boolean) {
+    const { applyPatch } = usePostSync();
     const [post, setPost] = useState<ReportDetails | null>(null);
     const [status, setStatus] = useState<DetailsStatus>(enabled ? "loading" : "ready");
     const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ function useApiPostDetails(id: string | undefined, enabled: boolean) {
     }
 
     return {
-        post,
+        post: post ? applyPatch(post) : null,
         status,
         error,
         retry: () => void load("replace"),

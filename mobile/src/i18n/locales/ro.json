@@ -123,6 +123,8 @@
         "generic": "Ceva nu a funcționat. Verifică conexiunea și încearcă din nou.",
         "couldntLoad": "Nu am putut încărca conținutul",
         "commentSendFailed": "Comentariul nu a putut fi trimis. Încearcă din nou.",
+        "saveFailed": "Anunțul salvat nu a putut fi actualizat. Încearcă din nou.",
+        "resolveFailed": "Anunțul nu a putut fi marcat ca rezolvat. Încearcă din nou.",
         "signInRequiredComment": "Trebuie să fii autentificat pentru a comenta.",
         "noReportToPublish": "Nu există niciun anunț de publicat.",
         "azureNotConfigured": "Autentificarea Azure nu este configurată.",
@@ -332,6 +334,7 @@
         "sendReport": "Trimite raportarea",
         "reportThanks": "Mulțumim. Vom analiza această raportare.",
         "reportFailed": "Nu am putut trimite raportarea. Încearcă din nou.",
+        "reportDetailsRequired": "Te rugăm să descrii problema.",
         "resolveTitle": "Marchezi ca rezolvat?",
         "resolveMessage": "Anunțul va rămâne în istoricul tău, dar nu va mai apărea în listă, pe hartă sau în noile potriviri AI.",
         "resolvedToast": "Anunț marcat ca rezolvat."

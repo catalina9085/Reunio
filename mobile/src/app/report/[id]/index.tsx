@@ -30,13 +30,16 @@ import { ScreenHeader } from "../../../components/ScreenHeader";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { colors, radius, spacing, typography } from "../../../constants/theme";
 import { useIsDemoSession } from "../../../context/AuthContext";
+import { usePostSync } from "../../../context/PostSyncContext";
 import { useReports } from "../../../context/ReportsContext";
 import { useToast } from "../../../context/ToastContext";
+import { usePostActions } from "../../../hooks/usePostActions";
 import { usePostComments } from "../../../hooks/usePostComments";
 import { usePostDetails } from "../../../hooks/usePostDetails";
 import { useFormat } from "../../../i18n/useFormat";
 import type { ReportReason } from "../../../types/enums";
 import { authorDisplayName } from "../../../utils/authors";
+import { errorMessage } from "../../../utils/cursor";
 
 const COMMENTS_PAGE = 5;
 
@@ -54,7 +57,9 @@ export default function ReportDetailsScreen() {
     const id = routeId(rawId);
     const { width } = useWindowDimensions();
     const isDemo = useIsDemoSession();
-    const { addComment, toggleSaved, resolvePost, reportPost } = useReports();
+    const { addComment } = useReports();
+    const { toggleSaved, resolvePost, reportPost } = usePostActions();
+    const { rememberPatch } = usePostSync();
     const { showToast } = useToast();
     const reportState = usePostDetails(id);
     const commentsState = usePostComments(id);
@@ -68,6 +73,8 @@ export default function ReportDetailsScreen() {
     const [reason, setReason] = useState<ReportReason | null>(null);
     const [reportDetails, setReportDetails] = useState("");
     const [reporting, setReporting] = useState(false);
+    const [resolving, setResolving] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [imageIndex, setImageIndex] = useState(0);
     const [visibleComments, setVisibleComments] = useState(COMMENTS_PAGE);
     const imageReloadTried = useRef(false);
@@ -136,22 +143,57 @@ export default function ReportDetailsScreen() {
         commentsReady && comments.length === 0 && commentCount === 0;
 
     async function submitReport() {
-        if (!reason || !isDemo) return;
+        if (!reason || reporting) return;
+
+        const details = reportDetails.trim();
+        if (reason === "Other" && details.length === 0) {
+            showToast(t("report.reportDetailsRequired"), "error");
+            return;
+        }
 
         setReporting(true);
         try {
-            await reportPost(post!.id, {
+            const sent = await reportPost(post!.id, {
                 reason,
-                details: reportDetails.trim() || null,
+                details: details || null,
             });
+            if (!sent) return;
             setReportOpen(false);
             setReason(null);
             setReportDetails("");
             showToast(t("report.reportThanks"));
-        } catch {
-            showToast(t("report.reportFailed"), "error");
+        } catch (caught) {
+            showToast(errorMessage(caught, t("report.reportFailed")), "error");
         } finally {
             setReporting(false);
+        }
+    }
+
+    async function confirmResolve() {
+        if (resolving) return;
+
+        setResolving(true);
+        try {
+            const resolvedOk = await resolvePost(post!.id);
+            if (!resolvedOk) return;
+            setResolveOpen(false);
+            showToast(t("report.resolvedToast"));
+            if (!isDemo) reportState.reload();
+        } catch (caught) {
+            showToast(errorMessage(caught, t("errors.resolveFailed")), "error");
+        } finally {
+            setResolving(false);
+        }
+    }
+
+    async function handleToggleSave() {
+        if (saving) return;
+
+        setSaving(true);
+        try {
+            await toggleSaved(post!.id, post!.isSaved);
+        } finally {
+            setSaving(false);
         }
     }
 
@@ -316,8 +358,9 @@ export default function ReportDetailsScreen() {
                                     title={post.isSaved ? t("account.saved") : t("report.save")}
                                     variant={post.isSaved ? "secondary" : "primary"}
                                     icon={post.isSaved ? "bookmark" : "bookmark-outline"}
+                                    loading={saving}
                                     onPress={() => {
-                                        if (isDemo) toggleSaved(post.id);
+                                        void handleToggleSave();
                                     }}
                                 />
                                 {hasLocation && (
@@ -430,11 +473,22 @@ export default function ReportDetailsScreen() {
 
             <CommentComposer
                 onSubmit={async (text) => {
-                    if (!isDemo) throw new Error(t("comments.sendUnavailable"));
+                    try {
+                        if (isDemo) {
+                            await addComment(post.id, text);
+                            // Make sure the new comment is on screen.
+                            setVisibleComments(Number.MAX_SAFE_INTEGER);
+                            return;
+                        }
 
-                    await addComment(post.id, text);
-                    // Make sure the new comment is on screen.
-                    setVisibleComments(Number.MAX_SAFE_INTEGER);
+                        await commentsState.createComment(text);
+                        rememberPatch(post.id, { commentCount: post.commentCount + 1 });
+                        reportState.reload();
+                    } catch (caught) {
+                        throw new Error(
+                            errorMessage(caught, t("errors.commentSendFailed"))
+                        );
+                    }
                 }}
             />
 
@@ -530,12 +584,12 @@ export default function ReportDetailsScreen() {
                 title={t("report.resolveTitle")}
                 message={t("report.resolveMessage")}
                 confirmLabel={t("report.markResolved")}
-                onCancel={() => setResolveOpen(false)}
+                loading={resolving}
+                onCancel={() => {
+                    if (!resolving) setResolveOpen(false);
+                }}
                 onConfirm={() => {
-                    setResolveOpen(false);
-                    if (!isDemo) return;
-                    resolvePost(post.id);
-                    showToast(t("report.resolvedToast"));
+                    void confirmResolve();
                 }}
             />
         </KeyboardAvoidingView>

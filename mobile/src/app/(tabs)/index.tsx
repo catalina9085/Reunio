@@ -12,10 +12,10 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { SearchBar } from "../../components/SearchBar";
 import { colors, spacing, typography } from "../../constants/theme";
-import { useAuth, useIsDemoSession } from "../../context/AuthContext";
-import { useReports } from "../../context/ReportsContext";
+import { useAuth } from "../../context/AuthContext";
 import { useDebounced } from "../../hooks/useDebounced";
 import { useFeed } from "../../hooks/useFeed";
+import { usePostActions } from "../../hooks/usePostActions";
 import {
     EMPTY_ADVANCED_FILTERS,
     countActiveAdvancedFilters,
@@ -27,8 +27,7 @@ export default function HomeScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const { user } = useAuth();
-    const isDemo = useIsDemoSession();
-    const { toggleSaved } = useReports();
+    const { toggleSaved } = usePostActions();
 
     const [search, setSearch] = useState("");
     const [type, setType] = useState<TypeFilter>("All");
@@ -114,7 +113,7 @@ export default function HomeScreen() {
                             report={item}
                             onPress={() => router.push(`/report/${item.id}`)}
                             onToggleSave={() => {
-                                if (isDemo) toggleSaved(item.id);
+                                void toggleSaved(item.id, item.isSaved);
                             }}
                         />
                     )}

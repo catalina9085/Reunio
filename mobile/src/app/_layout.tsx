@@ -10,6 +10,7 @@ import { LoadingView } from "../components/LoadingView";
 import { colors, spacing } from "../constants/theme";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { NotificationsProvider } from "../context/NotificationsContext";
+import { PostSyncProvider } from "../context/PostSyncContext";
 import { PublishDraftProvider } from "../context/PublishDraftContext";
 import { ReportsProvider } from "../context/ReportsContext";
 import { ToastProvider } from "../context/ToastContext";
@@ -109,14 +110,16 @@ export default function RootLayout() {
     return (
         <AuthProvider>
             <ReportsProvider>
-                <NotificationsProvider>
-                    <PublishDraftProvider>
-                        <ToastProvider>
-                            <StatusBar style="dark" />
-                            <RootNavigator />
-                        </ToastProvider>
-                    </PublishDraftProvider>
-                </NotificationsProvider>
+                <PostSyncProvider>
+                    <NotificationsProvider>
+                        <PublishDraftProvider>
+                            <ToastProvider>
+                                <StatusBar style="dark" />
+                                <RootNavigator />
+                            </ToastProvider>
+                        </PublishDraftProvider>
+                    </NotificationsProvider>
+                </PostSyncProvider>
             </ReportsProvider>
         </AuthProvider>
     );

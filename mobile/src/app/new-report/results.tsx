@@ -15,8 +15,9 @@ import { StepIndicator } from "../../components/StepIndicator";
 import { colors, radius, spacing, typography } from "../../constants/theme";
 import { useIsDemoSession } from "../../context/AuthContext";
 import { usePublishDraft } from "../../context/PublishDraftContext";
-import { useReports } from "../../context/ReportsContext";
+import { usePostSync } from "../../context/PostSyncContext";
 import { useToast } from "../../context/ToastContext";
+import { usePostActions } from "../../hooks/usePostActions";
 import {
     careRecommendationText,
     disclaimerText,
@@ -47,7 +48,8 @@ export default function AIResultsScreen() {
     const insets = useSafeAreaInsets();
     const isDemo = useIsDemoSession();
     const { draft, analysis, status, analysisError, analyze, publish } = usePublishDraft();
-    const { toggleSaved } = useReports();
+    const { toggleSaved } = usePostActions();
+    const { applyPatch } = usePostSync();
     const { showToast } = useToast();
 
     const [publishing, setPublishing] = useState(false);
@@ -198,12 +200,13 @@ export default function AIResultsScreen() {
                                         style={styles.matchBlock}
                                     >
                                         <ReportCard
-                                            report={match.post}
+                                            report={applyPatch(match.post)}
                                             onPress={() =>
                                                 router.push(`/report/${match.id}`)
                                             }
                                             onToggleSave={() => {
-                                                if (isDemo) toggleSaved(match.id);
+                                                const current = applyPatch(match.post);
+                                                void toggleSaved(current.id, current.isSaved);
                                             }}
                                         />
                                         {match.confidence && (

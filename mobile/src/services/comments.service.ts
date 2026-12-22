@@ -1,4 +1,4 @@
-// Typed wrappers for the backend comment endpoints. Not used by the screens yet.
+// Typed wrappers for the backend comment endpoints.
 
 import { apiRequest, toQueryString } from "./api";
 import type { CursorPage, CursorQuery } from "../types/common";
@@ -10,7 +10,7 @@ export const commentsService = {
             `/api/posts/${postId}/comments${toQueryString(query)}`
         ),
 
-    add: (postId: string, request: CreateCommentRequest) =>
+    create: (postId: string, request: CreateCommentRequest) =>
         apiRequest<Comment>(`/api/posts/${postId}/comments`, {
             method: "POST",
             body: JSON.stringify(request),

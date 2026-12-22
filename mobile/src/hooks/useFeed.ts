@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useIsDemoSession } from "../context/AuthContext";
+import { usePostSync } from "../context/PostSyncContext";
 import { useReports } from "../context/ReportsContext";
 import { postsService } from "../services/posts.service";
 import type { PostFeedQuery, PostSummary } from "../types/posts";
@@ -132,6 +133,7 @@ function useDemoFeed(filters: FeedFilters, enabled: boolean) {
 
 function useApiFeed(filters: FeedFilters, enabled: boolean) {
     const filtersKey = JSON.stringify(filters);
+    const { applyPatch } = usePostSync();
 
     const fetchPage = useCallback(
         (cursor: string | null) => postsService.feed(toFeedQuery(filters, cursor)),
@@ -141,10 +143,18 @@ function useApiFeed(filters: FeedFilters, enabled: boolean) {
     );
 
     const list = useCursorList<PostSummary>(enabled, filtersKey, fetchPage);
+    const items = useMemo(
+        () =>
+            list.items
+                .map((post) => applyPatch(post))
+                .filter((post) => post.status === "Active"),
+        [list.items, applyPatch]
+    );
 
     return {
         ...list,
-        total: list.items.length,
+        items,
+        total: items.length,
     };
 }
 

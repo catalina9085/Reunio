@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 
 import { useCurrentUser, useIsDemoSession } from "../context/AuthContext";
+import { usePostSync } from "../context/PostSyncContext";
 import { useReports } from "../context/ReportsContext";
 import { postsService } from "../services/posts.service";
 import type { PostSummary } from "../types/posts";
@@ -32,6 +33,7 @@ function useDemoMyPosts(enabled: boolean) {
 }
 
 function useApiMyPosts(enabled: boolean, profileId: string) {
+    const { applyPatch } = usePostSync();
     const fetchPage = useCallback(
         (cursor: string | null) =>
             postsService.mine({
@@ -44,10 +46,15 @@ function useApiMyPosts(enabled: boolean, profileId: string) {
     // GET /api/posts/mine uses the token identity. The local profile id is the
     // session key so a previous account's page cannot land on a new sign-in.
     const list = useCursorList<PostSummary>(enabled, profileId, fetchPage);
+    const items = useMemo(
+        () => list.items.map((post) => applyPatch(post)),
+        [list.items, applyPatch]
+    );
 
     return {
         ...list,
-        total: list.items.length,
+        items,
+        total: items.length,
     };
 }
 

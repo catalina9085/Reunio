@@ -122,6 +122,8 @@
         "generic": "Something went wrong. Please check your connection and try again.",
         "couldntLoad": "Couldn't load this",
         "commentSendFailed": "Your comment couldn't be sent. Please try again.",
+        "saveFailed": "Couldn't update the saved report. Please try again.",
+        "resolveFailed": "Couldn't mark this report as resolved. Please try again.",
         "signInRequiredComment": "You need to be signed in to comment.",
         "noReportToPublish": "There is no report to publish.",
         "azureNotConfigured": "Azure sign-in is not configured.",
@@ -329,6 +331,7 @@
         "sendReport": "Send report",
         "reportThanks": "Thanks. We'll review this report.",
         "reportFailed": "Couldn't send your report. Please try again.",
+        "reportDetailsRequired": "Please describe the problem.",
         "resolveTitle": "Mark as resolved?",
         "resolveMessage": "This report will stay in your history, but it will no longer appear in the feed, on the map or in new AI matches.",
         "resolvedToast": "Report marked as resolved."

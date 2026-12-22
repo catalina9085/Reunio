@@ -7,14 +7,12 @@ import { LoadingView } from "../../components/LoadingView";
 import { ReportCard } from "../../components/ReportCard";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, spacing, typography } from "../../constants/theme";
-import { useIsDemoSession } from "../../context/AuthContext";
-import { useReports } from "../../context/ReportsContext";
+import { usePostActions } from "../../hooks/usePostActions";
 import { useSavedPosts } from "../../hooks/useSavedPosts";
 
 export default function SavedReportsScreen() {
     const { t } = useTranslation();
-    const isDemo = useIsDemoSession();
-    const { toggleSaved } = useReports();
+    const { toggleSaved } = usePostActions();
     const saved = useSavedPosts();
 
     return (
@@ -44,7 +42,7 @@ export default function SavedReportsScreen() {
                             report={item}
                             onPress={() => router.push(`/report/${item.id}`)}
                             onToggleSave={() => {
-                                if (isDemo) toggleSaved(item.id);
+                                void toggleSaved(item.id, item.isSaved);
                             }}
                         />
                     )}

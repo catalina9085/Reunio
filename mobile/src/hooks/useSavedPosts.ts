@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 
 import { useCurrentUser, useIsDemoSession } from "../context/AuthContext";
+import { usePostSync } from "../context/PostSyncContext";
 import { useReports } from "../context/ReportsContext";
 import { postsService } from "../services/posts.service";
 import type { PostSummary } from "../types/posts";
@@ -32,6 +33,7 @@ function useDemoSavedPosts(enabled: boolean) {
 }
 
 function useApiSavedPosts(enabled: boolean, profileId: string) {
+    const { applyPatch } = usePostSync();
     const fetchPage = useCallback(
         (cursor: string | null) =>
             postsService.saved({
@@ -42,10 +44,18 @@ function useApiSavedPosts(enabled: boolean, profileId: string) {
     );
 
     const list = useCursorList<PostSummary>(enabled, profileId, fetchPage);
+    const items = useMemo(
+        () =>
+            list.items
+                .map((post) => applyPatch(post))
+                .filter((post) => post.isSaved),
+        [list.items, applyPatch]
+    );
 
     return {
         ...list,
-        total: list.items.length,
+        items,
+        total: items.length,
     };
 }
 
