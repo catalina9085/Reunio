@@ -1,4 +1,4 @@
-import type { AnimalSpecies, UrgencyLevel } from "./enums";
+import type { AnimalSpecies, NotificationType, UrgencyLevel } from "./enums";
 import type { DisclaimerCode } from "./ai";
 import type { OrganizationSummary } from "./organizations";
 import type { PostDetails, PostSummary, UpdatePostRequest } from "./posts";
@@ -71,4 +71,19 @@ export interface AppAnalyzePostResponse {
     matches: AppPostMatch[];
     nearbyOrganizations: OrganizationSummary[];
     expiresAt: string;
+}
+
+/**
+ * Localized notification row for the list UI.
+ * Built from the mock `AppNotification` or from the API `Notification` DTO.
+ */
+export interface NotificationListItem {
+    id: string;
+    type: NotificationType;
+    title: string;
+    message: string;
+    createdAt: string;
+    isRead: boolean;
+    /** Report to open. Null when the related report is missing from the payload. */
+    targetPostId: string | null;
 }

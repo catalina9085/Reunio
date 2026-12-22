@@ -1,4 +1,4 @@
-// Typed wrappers for the backend notification endpoints. Not used by the screens yet.
+// Typed wrappers for the backend notification endpoints.
 
 import { apiRequest, toQueryString } from "./api";
 import type { CursorPage, CursorQuery } from "../types/common";

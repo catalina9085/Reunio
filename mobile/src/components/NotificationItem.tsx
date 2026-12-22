@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { colors, radius, spacing, typography } from "../constants/theme";
 import { useFormat } from "../i18n/useFormat";
 import type { NotificationType } from "../types/enums";
-import type { AppNotification } from "../types/social";
+import type { NotificationListItem } from "../types/ui";
 
 const ICONS: Record<
     NotificationType,
@@ -16,25 +16,27 @@ const ICONS: Record<
     Activity: { name: "chatbubble-ellipses", color: colors.clinic, background: colors.clinicLight },
 };
 
+const FALLBACK_ICON = {
+    name: "notifications-outline" as const,
+    color: colors.secondaryText,
+    background: colors.border,
+};
+
 type Props = {
-    notification: AppNotification;
+    notification: NotificationListItem;
     onPress: () => void;
 };
 
 export function NotificationItem({ notification, onPress }: Props) {
     const { t } = useTranslation();
     const { timeAgo } = useFormat();
-    const icon = ICONS[notification.type];
-
-    const { content } = notification;
-    const title = content ? t(content.titleKey, content.params ?? {}) : notification.title;
-    const message = content ? t(content.messageKey, content.params ?? {}) : notification.message;
+    const icon = ICONS[notification.type] ?? FALLBACK_ICON;
 
     return (
         <Pressable
             onPress={onPress}
             accessibilityRole="button"
-            accessibilityLabel={`${notification.isRead ? "" : `${t("notifications.unreadPrefix")} `}${title}`}
+            accessibilityLabel={`${notification.isRead ? "" : `${t("notifications.unreadPrefix")} `}${notification.title}`}
             style={({ pressed }) => [
                 styles.row,
                 !notification.isRead && styles.unread,
@@ -51,12 +53,12 @@ export function NotificationItem({ notification, onPress }: Props) {
                         style={[styles.title, !notification.isRead && styles.titleUnread]}
                         numberOfLines={1}
                     >
-                        {title}
+                        {notification.title}
                     </Text>
                     <Text style={styles.time}>{timeAgo(notification.createdAt)}</Text>
                 </View>
                 <Text style={styles.message} numberOfLines={3}>
-                    {message}
+                    {notification.message}
                 </Text>
             </View>
 

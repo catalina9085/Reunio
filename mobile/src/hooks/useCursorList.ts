@@ -129,6 +129,10 @@ export function useCursorList<T extends { id: string }>(
         setItems((current) => appendUniqueById(current, incoming));
     }, []);
 
+    const updateItems = useCallback((updater: (current: T[]) => T[]) => {
+        setItems(updater);
+    }, []);
+
     const loadRemaining = useCallback(async () => {
         if (!enabled) return;
 
@@ -178,6 +182,7 @@ export function useCursorList<T extends { id: string }>(
             refresh,
             retry,
             appendItems,
+            updateItems,
             loadRemaining,
         };
     }
@@ -194,6 +199,7 @@ export function useCursorList<T extends { id: string }>(
         refresh,
         retry,
         appendItems,
+        updateItems,
         loadRemaining,
     };
 }

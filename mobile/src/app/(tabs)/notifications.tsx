@@ -1,17 +1,87 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { useCallback } from "react";
+import {
+    ActivityIndicator,
+    FlatList,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState, ErrorState } from "../../components/EmptyState";
+import { LoadingView } from "../../components/LoadingView";
 import { NotificationItem } from "../../components/NotificationItem";
 import { colors, spacing, typography } from "../../constants/theme";
+import { useIsDemoSession } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationsContext";
+import { useToast } from "../../context/ToastContext";
+import { errorMessage } from "../../utils/cursor";
 
 export default function NotificationsScreen() {
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
-    const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+    const isDemo = useIsDemoSession();
+    const { showToast } = useToast();
+    const {
+        notifications,
+        unreadCount,
+        status,
+        error,
+        hasMore,
+        isLoadingMore,
+        isRefreshing,
+        loadMore,
+        refresh,
+        retry,
+        markAsRead,
+        markAllAsRead,
+    } = useNotifications();
+
+    useFocusEffect(
+        useCallback(() => {
+            if (isDemo) return;
+            void refresh();
+        }, [isDemo, refresh])
+    );
+
+    const openNotification = useCallback(
+        async (id: string, targetPostId: string | null, alreadyRead: boolean) => {
+            // Opening a notification only marks it as read.
+            // It never confirms a match or changes a report.
+            if (!alreadyRead) {
+                try {
+                    await markAsRead(id);
+                } catch (caught) {
+                    showToast(
+                        errorMessage(caught, t("errors.markReadFailed")),
+                        "error"
+                    );
+                }
+            }
+
+            if (targetPostId) {
+                router.push(`/report/${targetPostId}`);
+                return;
+            }
+
+            showToast(t("notifications.reportUnavailable"), "info");
+        },
+        [markAsRead, showToast, t]
+    );
+
+    const onMarkAll = useCallback(async () => {
+        try {
+            await markAllAsRead();
+        } catch (caught) {
+            showToast(
+                errorMessage(caught, t("errors.markAllReadFailed")),
+                "error"
+            );
+        }
+    }, [markAllAsRead, showToast, t]);
 
     return (
         <View style={styles.screen}>
@@ -26,7 +96,9 @@ export default function NotificationsScreen() {
                 </View>
                 {unreadCount > 0 && (
                     <Pressable
-                        onPress={markAllAsRead}
+                        onPress={() => {
+                            void onMarkAll();
+                        }}
                         hitSlop={8}
                         accessibilityRole="button"
                     >
@@ -35,31 +107,49 @@ export default function NotificationsScreen() {
                 )}
             </View>
 
-            <FlatList
-                data={notifications}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.list}
-                showsVerticalScrollIndicator={false}
-                ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-                renderItem={({ item }) => (
-                    <NotificationItem
-                        notification={item}
-                        onPress={() => {
-                            // Opening a notification only marks it as read.
-                            // It never confirms a match or changes a report.
-                            markAsRead(item.id);
-                            if (item.postId) router.push(`/report/${item.postId}`);
-                        }}
-                    />
-                )}
-                ListEmptyComponent={
-                    <EmptyState
-                        icon="notifications-outline"
-                        title={t("notifications.emptyTitle")}
-                        message={t("notifications.emptyMessage")}
-                    />
-                }
-            />
+            {status === "loading" ? (
+                <LoadingView title={t("notifications.loading")} />
+            ) : status === "error" ? (
+                <ErrorState message={error ?? undefined} onRetry={() => void retry()} />
+            ) : (
+                <FlatList
+                    data={notifications}
+                    keyExtractor={(item) => item.id}
+                    contentContainerStyle={styles.list}
+                    showsVerticalScrollIndicator={false}
+                    ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+                    onEndReached={isDemo ? undefined : loadMore}
+                    onEndReachedThreshold={0.4}
+                    refreshing={isDemo ? false : isRefreshing}
+                    onRefresh={isDemo ? undefined : refresh}
+                    renderItem={({ item }) => (
+                        <NotificationItem
+                            notification={item}
+                            onPress={() => {
+                                void openNotification(
+                                    item.id,
+                                    item.targetPostId,
+                                    item.isRead
+                                );
+                            }}
+                        />
+                    )}
+                    ListFooterComponent={
+                        isLoadingMore ? (
+                            <ActivityIndicator style={styles.footer} color={colors.primary} />
+                        ) : !isDemo && notifications.length > 0 && !hasMore ? (
+                            <Text style={styles.end}>{t("common.caughtUp")}</Text>
+                        ) : undefined
+                    }
+                    ListEmptyComponent={
+                        <EmptyState
+                            icon="notifications-outline"
+                            title={t("notifications.emptyTitle")}
+                            message={t("notifications.emptyMessage")}
+                        />
+                    }
+                />
+            )}
         </View>
     );
 }
@@ -92,5 +182,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.lg,
         paddingBottom: spacing.xxl,
         flexGrow: 1,
+    },
+    footer: {
+        paddingVertical: spacing.xl,
+    },
+    end: {
+        ...typography.caption,
+        color: colors.secondaryText,
+        textAlign: "center",
+        paddingVertical: spacing.xl,
     },
 });

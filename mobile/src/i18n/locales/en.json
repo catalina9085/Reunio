@@ -131,7 +131,11 @@
         "sessionExpired": "Session expired.",
         "backendMissing": "The backend address is missing. Set EXPO_PUBLIC_API_URL in mobile/.env.",
         "requestFailed": "Request failed (HTTP {{status}})",
-        "profileLoadFailed": "Your profile couldn't be loaded. Please try again."
+        "profileLoadFailed": "Your profile couldn't be loaded. Please try again.",
+        "markReadFailed": "Couldn't mark this notification as read. Please try again.",
+        "markAllReadFailed": "Couldn't mark notifications as read. Please try again.",
+        "preferencesLoadFailed": "Notification preferences couldn't be loaded. Please try again.",
+        "preferencesSaveFailed": "Couldn't save notification preferences. Please try again."
     },
     "home": {
         "greeting": "Hi, {{name}}",
@@ -373,6 +377,23 @@
         "markAllRead": "Mark all as read",
         "emptyTitle": "No notifications yet",
         "emptyMessage": "You'll hear about possible matches and updates to your reports here.",
+        "loading": "Loading notifications…",
+        "reportUnavailable": "This report is no longer available.",
+        "possibleMatchTitle": "Possible match for {{name}}",
+        "possibleMatchTitleGeneric": "Possible match",
+        "possibleMatchMessage": "A new {{type}} report may match your report. Open it to compare.",
+        "possibleMatchMessagePlace": "A new {{type}} report in {{place}} may match your report. Open it to compare.",
+        "possibleMatchMessageUnavailable": "A new report may match yours, but it is no longer available.",
+        "activityTitle": "New comment on {{name}}",
+        "activityTitleGeneric": "New comment on your report",
+        "activityMessage": "Someone commented on your report.",
+        "activityMessageUnavailable": "Someone commented on a report that is no longer available.",
+        "reportUpdateTitle": "Update on {{name}}",
+        "reportUpdateTitleGeneric": "Report update",
+        "reportUpdateMessage": "There is an update to your report.",
+        "reportUpdateMessageUnavailable": "There is an update to a report that is no longer available.",
+        "genericTitle": "Notification",
+        "genericMessage": "Open this notification for more details.",
         "mock": {
             "possibleMatchTitle": "Possible match for {{name}}",
             "foundSmallDog": "A new Found report in {{place}} describes a small dog that may match your report.",
@@ -426,6 +447,7 @@
             "ro": "Română"
         },
         "inAppNotifications": "In-app notifications",
+        "loadingPreferences": "Loading notification preferences…",
         "possibleMatches": {
             "description": "When a new report may match one of yours."
         },

@@ -1,10 +1,20 @@
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import {
+    ActivityIndicator,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Switch,
+    Text,
+    View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
 
+import { ErrorState } from "../../components/EmptyState";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { colors, radius, spacing, typography } from "../../constants/theme";
 import { useNotifications } from "../../context/NotificationsContext";
+import { useToast } from "../../context/ToastContext";
 import {
     SUPPORTED_LANGUAGES,
     setLanguage,
@@ -12,6 +22,7 @@ import {
     type AppLanguage,
 } from "../../i18n";
 import type { NotificationPreferences } from "../../types/social";
+import { errorMessage } from "../../utils/cursor";
 
 const OPTIONS: {
     key: keyof NotificationPreferences;
@@ -37,10 +48,29 @@ const OPTIONS: {
 
 export default function SettingsScreen() {
     const { t, i18n } = useTranslation();
-    const { preferences, setPreference } = useNotifications();
+    const { showToast } = useToast();
+    const {
+        preferences,
+        preferencesStatus,
+        preferencesError,
+        isSavingPreferences,
+        setPreference,
+        retryPreferences,
+    } = useNotifications();
 
     const currentLanguage: AppLanguage =
         toSupportedLanguage(i18n.resolvedLanguage ?? i18n.language) ?? "en";
+
+    const onToggle = async (key: keyof NotificationPreferences, value: boolean) => {
+        try {
+            await setPreference(key, value);
+        } catch (caught) {
+            showToast(
+                errorMessage(caught, t("errors.preferencesSaveFailed")),
+                "error"
+            );
+        }
+    };
 
     return (
         <View style={styles.screen}>
@@ -83,28 +113,43 @@ export default function SettingsScreen() {
 
                 <Text style={styles.section}>{t("settings.inAppNotifications")}</Text>
 
-                <View style={styles.card}>
-                    {OPTIONS.map((option, index) => (
-                        <View
-                            key={option.key}
-                            style={[styles.row, index > 0 && styles.rowBorder]}
-                        >
-                            <View style={{ flex: 1 }}>
-                                <Text style={styles.title}>{t(option.titleKey)}</Text>
-                                <Text style={styles.description}>
-                                    {t(option.descriptionKey)}
-                                </Text>
+                {preferencesStatus === "loading" ? (
+                    <View style={styles.preferencesStatus}>
+                        <ActivityIndicator color={colors.primary} />
+                        <Text style={styles.note}>{t("settings.loadingPreferences")}</Text>
+                    </View>
+                ) : preferencesStatus === "error" || !preferences ? (
+                    <ErrorState
+                        message={preferencesError ?? undefined}
+                        onRetry={() => void retryPreferences()}
+                    />
+                ) : (
+                    <View style={styles.card}>
+                        {OPTIONS.map((option, index) => (
+                            <View
+                                key={option.key}
+                                style={[styles.row, index > 0 && styles.rowBorder]}
+                            >
+                                <View style={{ flex: 1 }}>
+                                    <Text style={styles.title}>{t(option.titleKey)}</Text>
+                                    <Text style={styles.description}>
+                                        {t(option.descriptionKey)}
+                                    </Text>
+                                </View>
+                                <Switch
+                                    value={preferences[option.key]}
+                                    onValueChange={(value) => {
+                                        void onToggle(option.key, value);
+                                    }}
+                                    disabled={isSavingPreferences}
+                                    trackColor={{ true: colors.primary, false: colors.border }}
+                                    thumbColor={colors.white}
+                                    accessibilityLabel={t(option.titleKey)}
+                                />
                             </View>
-                            <Switch
-                                value={preferences[option.key]}
-                                onValueChange={(value) => setPreference(option.key, value)}
-                                trackColor={{ true: colors.primary, false: colors.border }}
-                                thumbColor={colors.white}
-                                accessibilityLabel={t(option.titleKey)}
-                            />
-                        </View>
-                    ))}
-                </View>
+                        ))}
+                    </View>
+                )}
 
                 <Text style={styles.note}>{t("settings.pushNote")}</Text>
             </ScrollView>
@@ -162,5 +207,10 @@ const styles = StyleSheet.create({
         color: colors.secondaryText,
         marginTop: spacing.lg,
         textAlign: "center",
+    },
+    preferencesStatus: {
+        alignItems: "center",
+        gap: spacing.sm,
+        paddingVertical: spacing.xl,
     },
 });

@@ -132,7 +132,11 @@
         "sessionExpired": "Sesiunea a expirat.",
         "backendMissing": "Lipsește adresa backend-ului. Setează EXPO_PUBLIC_API_URL în mobile/.env.",
         "requestFailed": "Cererea a eșuat (HTTP {{status}})",
-        "profileLoadFailed": "Profilul nu a putut fi încărcat. Încearcă din nou."
+        "profileLoadFailed": "Profilul nu a putut fi încărcat. Încearcă din nou.",
+        "markReadFailed": "Notificarea nu a putut fi marcată ca citită. Încearcă din nou.",
+        "markAllReadFailed": "Notificările nu au putut fi marcate ca citite. Încearcă din nou.",
+        "preferencesLoadFailed": "Preferințele de notificare nu au putut fi încărcate. Încearcă din nou.",
+        "preferencesSaveFailed": "Preferințele de notificare nu au putut fi salvate. Încearcă din nou."
     },
     "home": {
         "greeting": "Salut, {{name}}",
@@ -379,6 +383,23 @@
         "markAllRead": "Marchează tot ca citit",
         "emptyTitle": "Nicio notificare încă",
         "emptyMessage": "Aici vei afla despre posibile potriviri și actualizări ale anunțurilor tale.",
+        "loading": "Se încarcă notificările…",
+        "reportUnavailable": "Acest anunț nu mai este disponibil.",
+        "possibleMatchTitle": "Posibilă potrivire pentru {{name}}",
+        "possibleMatchTitleGeneric": "Posibilă potrivire",
+        "possibleMatchMessage": "Un nou anunț {{type}} s-ar putea potrivi cu anunțul tău. Deschide-l pentru a compara.",
+        "possibleMatchMessagePlace": "Un nou anunț {{type}} în {{place}} s-ar putea potrivi cu anunțul tău. Deschide-l pentru a compara.",
+        "possibleMatchMessageUnavailable": "Un anunț nou s-ar putea potrivi cu al tău, dar nu mai este disponibil.",
+        "activityTitle": "Comentariu nou la {{name}}",
+        "activityTitleGeneric": "Comentariu nou la anunțul tău",
+        "activityMessage": "Cineva a comentat la anunțul tău.",
+        "activityMessageUnavailable": "Cineva a comentat la un anunț care nu mai este disponibil.",
+        "reportUpdateTitle": "Actualizare pentru {{name}}",
+        "reportUpdateTitleGeneric": "Actualizare a anunțului",
+        "reportUpdateMessage": "Există o actualizare a anunțului tău.",
+        "reportUpdateMessageUnavailable": "Există o actualizare pentru un anunț care nu mai este disponibil.",
+        "genericTitle": "Notificare",
+        "genericMessage": "Deschide această notificare pentru mai multe detalii.",
         "mock": {
             "possibleMatchTitle": "Posibilă potrivire pentru {{name}}",
             "foundSmallDog": "Un nou anunț Găsit în {{place}} descrie un câine mic care s-ar putea potrivi cu anunțul tău.",
@@ -433,6 +454,7 @@
             "ro": "Română"
         },
         "inAppNotifications": "Notificări în aplicație",
+        "loadingPreferences": "Se încarcă preferințele de notificare…",
         "possibleMatches": {
             "description": "Când un anunț nou s-ar putea potrivi cu unul dintre ale tale."
         },
