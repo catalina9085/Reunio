@@ -1,7 +1,7 @@
-import type { PostType } from "../types/enums";
+import type { AnimalSpecies, PostType } from "../types/enums";
 
 export interface ReportFormValues {
-    species: "Dog" | "Cat" | "Other";
+    species: AnimalSpecies;
     animalName: string;
     breed: string;
     color: string;

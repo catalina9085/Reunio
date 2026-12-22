@@ -3,8 +3,8 @@
 
 import { apiRequest } from "./api";
 import type { AnalyzePostResponse } from "../types/ai";
+import type { CursorPage } from "../types/common";
 import type {
-    PagedResult,
     PostDetails,
     PostSummary,
     PublishPostResponse,
@@ -38,15 +38,15 @@ function toQueryString(query: object): string {
 
 export const postsService = {
     feed: (query: FeedQuery = {}) =>
-        apiRequest<PagedResult<PostSummary>>(`/api/posts${toQueryString(query)}`),
+        apiRequest<CursorPage<PostSummary>>(`/api/posts${toQueryString(query)}`),
 
     details: (id: string) => apiRequest<PostDetails>(`/api/posts/${id}`),
 
     mine: (page = 1) =>
-        apiRequest<PagedResult<PostSummary>>(`/api/posts/mine?page=${page}`),
+        apiRequest<CursorPage<PostSummary>>(`/api/posts/mine?page=${page}`),
 
     saved: (page = 1) =>
-        apiRequest<PagedResult<PostSummary>>(`/api/posts/saved?page=${page}`),
+        apiRequest<CursorPage<PostSummary>>(`/api/posts/saved?page=${page}`),
 
     /** Step 2 of the publish flow: send the form (and photos) for AI analysis. */
     analyze: (form: FormData) =>
@@ -89,7 +89,7 @@ export const postsService = {
         }),
 
     comments: (id: string, page = 1) =>
-        apiRequest<PagedResult<Comment>>(
+        apiRequest<CursorPage<Comment>>(
             `/api/posts/${id}/comments?page=${page}`
         ),
 

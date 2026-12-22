@@ -22,8 +22,8 @@ import {
     matchReasonTexts,
     observationTexts,
 } from "../../i18n/aiText";
-import type { AIAnalysis } from "../../types/ai";
 import type { UrgencyLevel } from "../../types/enums";
+import type { AppAIAnalysis } from "../../types/ui";
 
 const URGENCY: Record<UrgencyLevel, { color: string; background: string }> = {
     Low: { color: colors.primary, background: colors.primaryLight },
@@ -244,7 +244,7 @@ function SectionTitle({
     );
 }
 
-function ConditionReport({ analysis }: { analysis: AIAnalysis }) {
+function ConditionReport({ analysis }: { analysis: AppAIAnalysis }) {
     const { t } = useTranslation();
     const urgency = analysis.urgency ? URGENCY[analysis.urgency] : null;
     const observations = observationTexts(t, analysis);

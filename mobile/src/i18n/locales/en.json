@@ -30,17 +30,20 @@
         "species": {
             "Dog": "Dog",
             "Cat": "Cat",
-            "Other": "Other animal"
+            "Other": "Other animal",
+            "Unknown": "Unknown"
         },
         "speciesShort": {
             "Dog": "Dog",
             "Cat": "Cat",
-            "Other": "Other"
+            "Other": "Other",
+            "Unknown": "Unknown"
         },
         "speciesLower": {
             "Dog": "dog",
             "Cat": "cat",
-            "Other": "other animal"
+            "Other": "other animal",
+            "Unknown": "unknown animal"
         },
         "postType": {
             "Lost": "Lost",

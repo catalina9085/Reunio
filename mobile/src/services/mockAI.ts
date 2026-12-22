@@ -3,15 +3,20 @@
 // is done server-side; this only produces a response with the same shape.
 
 import { organizations } from "../data/mock";
-import type { AIAnalysis, AIMessage, AnalyzePostResponse, PostMatch } from "../types/ai";
 import type { PostType, UrgencyLevel } from "../types/enums";
 import type { OrganizationSummary } from "../types/organizations";
-import type { PostDetails } from "../types/posts";
+import type {
+    AIMessage,
+    AppAIAnalysis,
+    AppAnalyzePostResponse,
+    AppPostDetails,
+    AppPostMatch,
+} from "../types/ui";
 import { haversineKm } from "../utils/geo";
 
 export interface AnalysisInput {
     type: PostType;
-    species: PostDetails["species"];
+    species: AppPostDetails["species"];
     breed: string | null;
     color: string | null;
     identifyingDetails: string | null;
@@ -37,7 +42,7 @@ function words(text: string | null): string[] {
 
 function scoreMatch(
     input: AnalysisInput,
-    candidate: PostDetails
+    candidate: AppPostDetails
 ): { score: number; reasons: AIMessage[] } {
     let score = 0;
     const reasons: AIMessage[] = [];
@@ -111,7 +116,7 @@ function scoreMatch(
     return { score: Math.min(score, 0.98), reasons };
 }
 
-function buildAnalysis(input: AnalysisInput): AIAnalysis {
+function buildAnalysis(input: AnalysisInput): AppAIAnalysis {
     const concerning = CONCERN_WORDS.test(
         `${input.description ?? ""} ${input.identifyingDetails ?? ""}`
     );
@@ -166,13 +171,13 @@ function nearbyOrganizations(
 
 export async function mockAnalyze(
     input: AnalysisInput,
-    posts: PostDetails[]
-): Promise<AnalyzePostResponse> {
+    posts: AppPostDetails[]
+): Promise<AppAnalyzePostResponse> {
     await wait(2200);
 
     const oppositeType: PostType = input.type === "Lost" ? "Found" : "Lost";
 
-    const matches: PostMatch[] = posts
+    const matches: AppPostMatch[] = posts
         .filter(
             (post) => post.type === oppositeType && post.status === "Active"
         )

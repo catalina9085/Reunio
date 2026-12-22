@@ -3,7 +3,7 @@
 
 export type PostType = "Lost" | "Found";
 
-export type AnimalSpecies = "Dog" | "Cat" | "Other";
+export type AnimalSpecies = "Dog" | "Cat" | "Other" | "Unknown";
 
 export type PostStatus = "Active" | "Resolved";
 
@@ -20,3 +20,5 @@ export type ReportReason =
 export type UrgencyLevel = "Low" | "Moderate" | "High";
 
 export type DatePeriod = "Today" | "Last7Days" | "Last30Days";
+
+export type MatchConfidence = "Possible" | "Likely";

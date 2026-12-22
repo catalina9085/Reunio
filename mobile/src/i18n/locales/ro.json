@@ -30,17 +30,20 @@
         "species": {
             "Dog": "Câine",
             "Cat": "Pisică",
-            "Other": "Alt animal"
+            "Other": "Alt animal",
+            "Unknown": "Necunoscut"
         },
         "speciesShort": {
             "Dog": "Câine",
             "Cat": "Pisică",
-            "Other": "Altul"
+            "Other": "Altul",
+            "Unknown": "Necunoscut"
         },
         "speciesLower": {
             "Dog": "câine",
             "Cat": "pisică",
-            "Other": "alt animal"
+            "Other": "alt animal",
+            "Unknown": "animal necunoscut"
         },
         "postType": {
             "Lost": "Pierdut",

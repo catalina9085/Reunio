@@ -1,16 +1,6 @@
-import type { AnimalSpecies, UrgencyLevel } from "./enums";
+import type { MatchConfidence, UrgencyLevel } from "./enums";
 import type { OrganizationSummary } from "./organizations";
 import type { PostSummary } from "./posts";
-
-/**
- * A language-independent AI message: the app picks the wording at render time
- * (see `i18n/aiText.ts`), so it follows the selected language even after the result was produced.
- * The mock AI uses these; a real backend can keep returning plain text, which is shown as-is.
- */
-export interface AIMessage {
-    code: string;
-    species?: AnimalSpecies;
-}
 
 /** Disclaimer codes returned by the backend (DisclaimerCode). */
 export type DisclaimerCode = "PHOTO_BASED_OBSERVATIONS_ONLY";
@@ -20,28 +10,27 @@ export interface AIAnalysis {
     observations: string[];
     careRecommendation: string | null;
     urgency: UrgencyLevel | null;
-    disclaimer: string;
-    /** Localizable counterparts of the text fields above. When present they take priority. */
-    observationMessages?: AIMessage[];
-    careRecommendationMessage?: AIMessage | null;
-    disclaimerCode?: DisclaimerCode | null;
+    /** Always set by the server; the app shows the localized text for this code. */
+    disclaimerCode: DisclaimerCode;
 }
 
 /** Mirrors PostMatchDto. */
 export interface PostMatch {
-    matchedPostId: string;
-    matchScore: number;
-    matchReasons: string[];
-    /** Localizable counterpart of `matchReasons`. When present it takes priority. */
-    matchReasonMessages?: AIMessage[];
     post: PostSummary;
+    confidence: MatchConfidence;
+    reasons: string[];
 }
 
 /** Mirrors AnalyzePostResponseDto. */
 export interface AnalyzePostResponse {
-    analysisId: string;
+    /** Opaque, signed and time-limited. Send it to POST /api/posts to publish. */
+    ticket: string;
+    expiresAt: string;
+    /** False when the AI service failed: there are no suggestions or condition report, but publishing still works. */
+    isAiAvailable: boolean;
+    /** Condition report. Found reports only; null for Lost reports. */
     analysis: AIAnalysis | null;
     matches: PostMatch[];
+    /** NGOs and clinics near the location. Found reports only. */
     nearbyOrganizations: OrganizationSummary[];
-    expiresAt: string;
 }

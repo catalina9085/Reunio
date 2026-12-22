@@ -25,7 +25,7 @@ import { useToast } from "../../context/ToastContext";
 import { organizations } from "../../data/mock";
 import { useFormat } from "../../i18n/useFormat";
 import type { OrganizationSummary } from "../../types/organizations";
-import type { PostSummary } from "../../types/posts";
+import type { AppPostSummary } from "../../types/ui";
 import { clusterItems, type ClusterInput } from "../../utils/cluster";
 import {
     EMPTY_ADVANCED_FILTERS,
@@ -41,7 +41,7 @@ import {
 } from "../../utils/location";
 
 type MapItem =
-    | { kind: "post"; post: PostSummary }
+    | { kind: "post"; post: AppPostSummary }
     | { kind: "org"; organization: OrganizationSummary };
 
 type Selection = { kind: "post" | "org"; id: string } | null;

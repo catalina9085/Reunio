@@ -5,13 +5,13 @@ import { useTranslation } from "react-i18next";
 
 import { colors, radius, shadows, spacing, typography } from "../constants/theme";
 import { useFormat } from "../i18n/useFormat";
-import type { PostSummary } from "../types/posts";
+import type { AppPostSummary } from "../types/ui";
 import { Avatar } from "./Avatar";
 import { BookmarkButton } from "./BookmarkButton";
 import { StatusBadge } from "./StatusBadge";
 
 type Props = {
-    report: PostSummary;
+    report: AppPostSummary;
     onPress: () => void;
     onToggleSave: () => void;
 };

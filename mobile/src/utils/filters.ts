@@ -1,5 +1,5 @@
 import type { AnimalSpecies, DatePeriod, PostType } from "../types/enums";
-import type { PostSummary } from "../types/posts";
+import type { AppPostSummary } from "../types/ui";
 
 export interface AdvancedFilters {
     period: DatePeriod | null;
@@ -34,7 +34,7 @@ const PERIOD_DAYS: Record<DatePeriod, number> = {
     Last30Days: 30,
 };
 
-function matchesPeriod(post: PostSummary, period: DatePeriod): boolean {
+function matchesPeriod(post: AppPostSummary, period: DatePeriod): boolean {
     const reference = post.incidentAt ?? post.createdAt;
     const ageMs = Date.now() - new Date(reference).getTime();
     return ageMs <= PERIOD_DAYS[period] * 24 * 60 * 60 * 1000;
@@ -42,9 +42,9 @@ function matchesPeriod(post: PostSummary, period: DatePeriod): boolean {
 
 /** Filters a list of posts. Used by the feed, map and any other post list. */
 export function filterPosts(
-    posts: PostSummary[],
+    posts: AppPostSummary[],
     filters: FeedFilters
-): PostSummary[] {
+): AppPostSummary[] {
     const query = filters.search.trim().toLowerCase();
     const location = filters.location.trim().toLowerCase();
 

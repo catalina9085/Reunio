@@ -10,9 +10,8 @@ import {
 
 import i18n from "../i18n";
 import { mockAnalyze } from "../services/mockAI";
-import type { AnalyzePostResponse } from "../types/ai";
 import type { AnimalSpecies, PostType } from "../types/enums";
-import type { PostDetails } from "../types/posts";
+import type { AppAnalyzePostResponse, AppPostDetails } from "../types/ui";
 import { truncate } from "../utils/format";
 import { useAuth } from "./AuthContext";
 import { useReports } from "./ReportsContext";
@@ -36,7 +35,7 @@ export type AnalysisStatus = "idle" | "analyzing" | "ready" | "error";
 
 interface DraftContextValue {
     draft: ReportDraft | null;
-    analysis: AnalyzePostResponse | null;
+    analysis: AppAnalyzePostResponse | null;
     status: AnalysisStatus;
     /** Starts a new draft, or keeps the existing one when it has the same type. */
     beginDraft: (type: PostType) => void;
@@ -81,7 +80,7 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
     const { posts, addPost } = useReports();
 
     const [draft, setDraft] = useState<ReportDraft | null>(null);
-    const [analysis, setAnalysis] = useState<AnalyzePostResponse | null>(null);
+    const [analysis, setAnalysis] = useState<AppAnalyzePostResponse | null>(null);
     const [status, setStatus] = useState<AnalysisStatus>("idle");
     const analyzedSignature = useRef<string | null>(null);
 
@@ -165,7 +164,7 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
         const now = new Date().toISOString();
         const description = orNull(draft.description);
 
-        const post: PostDetails = {
+        const post: AppPostDetails = {
             id: `p-${Date.now()}`,
             type: draft.type,
             status: "Active",
@@ -191,6 +190,7 @@ export function PublishDraftProvider({ children }: { children: ReactNode }) {
                 id: user.id,
                 displayName: user.displayName,
                 profileImageUrl: user.profileImageUrl,
+                isDeleted: false,
             },
             createdAt: now,
             updatedAt: now,

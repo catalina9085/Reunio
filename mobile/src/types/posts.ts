@@ -1,36 +1,41 @@
 import type {
     AnimalSpecies,
+    DatePeriod,
     PostStatus,
     PostType,
     ReportReason,
 } from "./enums";
+import type { CursorQuery } from "./common";
 
+/** Mirrors UserSummaryDto. */
 export interface UserSummary {
     id: string;
     displayName: string;
     profileImageUrl: string | null;
+    isDeleted: boolean;
 }
 
+/** Mirrors PostImageDto. */
 export interface PostImage {
     id: string;
     url: string;
     sortOrder: number;
 }
 
-/** Mirrors PostSummaryDto. Everything a ReportCard needs. */
+/** Mirrors PostSummaryDto. */
 export interface PostSummary {
     id: string;
     type: PostType;
     status: PostStatus;
-    animalName: string | null;
     species: AnimalSpecies;
+    animalName: string | null;
     breed: string | null;
     shortDescription: string;
     locationDescription: string | null;
-    latitude: number | null;
-    longitude: number | null;
+    latitude: number;
+    longitude: number;
     isLocationApproximate: boolean;
-    incidentAt: string | null;
+    incidentAt: string;
     mainImageUrl: string | null;
     author: UserSummary;
     createdAt: string;
@@ -39,7 +44,6 @@ export interface PostSummary {
 
 /** Mirrors PostDetailsDto. */
 export interface PostDetails extends PostSummary {
-    color: string | null;
     identifyingDetails: string | null;
     description: string | null;
     images: PostImage[];
@@ -49,18 +53,45 @@ export interface PostDetails extends PostSummary {
     commentCount: number;
 }
 
+/** Mirrors PostFeedQueryDto. */
+export interface PostFeedQuery extends CursorQuery {
+    search?: string;
+    type?: PostType;
+    species?: AnimalSpecies;
+    period?: DatePeriod;
+    location?: string;
+}
+
+/**
+ * Mirrors AnalyzePostRequestDto. Sent as multipart/form-data with `photos` file parts.
+ * Colour belongs in `identifyingDetails`; the API has no `color` field.
+ */
+export interface AnalyzePostRequest {
+    type: PostType;
+    species: AnimalSpecies;
+    animalName?: string | null;
+    breed?: string | null;
+    identifyingDetails?: string | null;
+    description?: string | null;
+    latitude: number;
+    longitude: number;
+    locationDescription?: string | null;
+    incidentAt: string;
+    isLocationApproximate?: boolean;
+}
+
 /** Mirrors UpdatePostRequestDto. */
 export interface UpdatePostRequest {
-    animalName: string | null;
     species: AnimalSpecies;
+    animalName: string | null;
     breed: string | null;
-    color: string | null;
     identifyingDetails: string | null;
     description: string | null;
-    latitude: number | null;
-    longitude: number | null;
+    latitude: number;
+    longitude: number;
     locationDescription: string | null;
-    incidentAt: string | null;
+    incidentAt: string;
+    isLocationApproximate: boolean;
 }
 
 /** Mirrors ReportPostRequestDto. */
@@ -88,12 +119,4 @@ export interface PublishPostResponse {
     createdAt: string;
     /** True only when the AI analysis was actually applied to this post (a retry returns the original value). */
     analysisApplied: boolean;
-}
-
-/** Mirrors PagedResultDto<T>. */
-export interface PagedResult<T> {
-    items: T[];
-    page: number;
-    pageSize: number;
-    hasMore: boolean;
 }

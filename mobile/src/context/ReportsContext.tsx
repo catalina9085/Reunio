@@ -9,24 +9,21 @@ import {
 
 import { initialComments, initialPosts } from "../data/mock";
 import i18n from "../i18n";
-import type {
-    PostDetails,
-    ReportPostRequest,
-    UpdatePostRequest,
-} from "../types/posts";
+import type { ReportPostRequest } from "../types/posts";
 import type { Comment } from "../types/social";
+import type { AppPostDetails, AppUpdatePostRequest } from "../types/ui";
 import { sortNewestFirst } from "../utils/filters";
 import { truncate } from "../utils/format";
 import { useAuth } from "./AuthContext";
 
 interface ReportsContextValue {
     /** All reports, newest first. */
-    posts: PostDetails[];
-    getPost: (id: string) => PostDetails | undefined;
+    posts: AppPostDetails[];
+    getPost: (id: string) => AppPostDetails | undefined;
     toggleSaved: (id: string) => void;
     resolvePost: (id: string) => void;
-    updatePost: (id: string, patch: UpdatePostRequest) => void;
-    addPost: (post: PostDetails) => void;
+    updatePost: (id: string, patch: AppUpdatePostRequest) => void;
+    addPost: (post: AppPostDetails) => void;
     getComments: (postId: string) => Comment[];
     addComment: (postId: string, text: string) => Promise<Comment>;
     reportPost: (id: string, request: ReportPostRequest) => Promise<void>;
@@ -38,7 +35,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function ReportsProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
-    const [rawPosts, setRawPosts] = useState<PostDetails[]>(initialPosts);
+    const [rawPosts, setRawPosts] = useState<AppPostDetails[]>(initialPosts);
     const [comments, setComments] = useState<Comment[]>(initialComments);
 
     const posts = useMemo(() => {
@@ -62,7 +59,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
     );
 
     const patchPost = useCallback(
-        (id: string, patch: (post: PostDetails) => PostDetails) => {
+        (id: string, patch: (post: AppPostDetails) => AppPostDetails) => {
             setRawPosts((current) =>
                 current.map((post) => (post.id === id ? patch(post) : post))
             );
@@ -86,7 +83,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
     );
 
     const updatePost = useCallback(
-        (id: string, patch: UpdatePostRequest) =>
+        (id: string, patch: AppUpdatePostRequest) =>
             patchPost(id, (post) => ({
                 ...post,
                 ...patch,
@@ -96,7 +93,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
         [patchPost]
     );
 
-    const addPost = useCallback((post: PostDetails) => {
+    const addPost = useCallback((post: AppPostDetails) => {
         setRawPosts((current) => [post, ...current]);
     }, []);
 
@@ -125,6 +122,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
                     id: user.id,
                     displayName: user.displayName,
                     profileImageUrl: user.profileImageUrl,
+                    isDeleted: false,
                 },
                 text: text.trim(),
                 createdAt: new Date().toISOString(),

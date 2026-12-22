@@ -1,5 +1,14 @@
 import type { OrganizationType } from "./enums";
 
+/** Mirrors NearbyOrganizationsQueryDto. The nearby endpoint returns a bare array, not a cursor page. */
+export interface NearbyOrganizationsQuery {
+    latitude: number;
+    longitude: number;
+    radiusKm?: number;
+    type?: OrganizationType;
+    limit?: number;
+}
+
 /** Mirrors OrganizationSummaryDto. */
 export interface OrganizationSummary {
     id: string;

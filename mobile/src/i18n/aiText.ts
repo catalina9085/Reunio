@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import type { AIAnalysis, AIMessage, PostMatch } from "../types/ai";
+import type { AIMessage, AppAIAnalysis, AppPostMatch } from "../types/ui";
 
 /**
  * Resolves AI results into text in the selected language.
@@ -14,25 +14,25 @@ function messageText(t: TFunction, group: string, message: AIMessage): string {
     });
 }
 
-export function matchReasonTexts(t: TFunction, match: PostMatch): string[] {
+export function matchReasonTexts(t: TFunction, match: AppPostMatch): string[] {
     return match.matchReasonMessages
         ? match.matchReasonMessages.map((message) => messageText(t, "matchReasons", message))
         : match.matchReasons;
 }
 
-export function observationTexts(t: TFunction, analysis: AIAnalysis): string[] {
+export function observationTexts(t: TFunction, analysis: AppAIAnalysis): string[] {
     return analysis.observationMessages
         ? analysis.observationMessages.map((message) => messageText(t, "observations", message))
         : analysis.observations;
 }
 
-export function careRecommendationText(t: TFunction, analysis: AIAnalysis): string | null {
+export function careRecommendationText(t: TFunction, analysis: AppAIAnalysis): string | null {
     return analysis.careRecommendationMessage
         ? messageText(t, "careRecommendations", analysis.careRecommendationMessage)
         : analysis.careRecommendation;
 }
 
-export function disclaimerText(t: TFunction, analysis: AIAnalysis): string {
+export function disclaimerText(t: TFunction, analysis: AppAIAnalysis): string {
     return analysis.disclaimerCode
         ? t(`ai.disclaimers.${analysis.disclaimerCode}`)
         : analysis.disclaimer;

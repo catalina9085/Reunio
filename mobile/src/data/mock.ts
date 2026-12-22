@@ -2,8 +2,9 @@
 // Shapes mirror the backend DTOs, so replacing this with API calls is mechanical.
 
 import type { OrganizationSummary } from "../types/organizations";
-import type { PostDetails, UserSummary } from "../types/posts";
+import type { UserSummary } from "../types/posts";
 import type { AppNotification, Comment } from "../types/social";
+import type { AppPostDetails } from "../types/ui";
 
 const photo = (id: string) =>
     `https://images.unsplash.com/${id}?w=900&auto=format&fit=crop`;
@@ -29,17 +30,17 @@ export const demoUser = {
 } as const;
 
 const users: Record<string, UserSummary> = {
-    me: { id: DEMO_USER_ID, displayName: "Alex Popescu", profileImageUrl: null },
-    andrei: { id: "u-andrei", displayName: "Andrei M.", profileImageUrl: null },
-    maria: { id: "u-maria", displayName: "Maria P.", profileImageUrl: null },
-    elena: { id: "u-elena", displayName: "Elena D.", profileImageUrl: null },
-    radu: { id: "u-radu", displayName: "Radu T.", profileImageUrl: null },
-    ioana: { id: "u-ioana", displayName: "Ioana S.", profileImageUrl: null },
-    vlad: { id: "u-vlad", displayName: "Vlad C.", profileImageUrl: null },
+    me: { id: DEMO_USER_ID, displayName: "Alex Popescu", profileImageUrl: null, isDeleted: false },
+    andrei: { id: "u-andrei", displayName: "Andrei M.", profileImageUrl: null, isDeleted: false },
+    maria: { id: "u-maria", displayName: "Maria P.", profileImageUrl: null, isDeleted: false },
+    elena: { id: "u-elena", displayName: "Elena D.", profileImageUrl: null, isDeleted: false },
+    radu: { id: "u-radu", displayName: "Radu T.", profileImageUrl: null, isDeleted: false },
+    ioana: { id: "u-ioana", displayName: "Ioana S.", profileImageUrl: null, isDeleted: false },
+    vlad: { id: "u-vlad", displayName: "Vlad C.", profileImageUrl: null, isDeleted: false },
 };
 
 type Seed = Omit<
-    PostDetails,
+    AppPostDetails,
     | "shortDescription"
     | "mainImageUrl"
     | "isSaved"
@@ -304,7 +305,7 @@ const seeds: Seed[] = [
     },
 ];
 
-function toPost(seed: Seed): PostDetails {
+function toPost(seed: Seed): AppPostDetails {
     const { imageUrls, ...rest } = seed;
     const description = seed.description ?? "";
 
@@ -327,7 +328,7 @@ function toPost(seed: Seed): PostDetails {
     };
 }
 
-export const initialPosts: PostDetails[] = seeds.map(toPost);
+export const initialPosts: AppPostDetails[] = seeds.map(toPost);
 
 export const initialComments: Comment[] = [
     {

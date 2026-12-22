@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useReports } from "../context/ReportsContext";
-import type { PostSummary } from "../types/posts";
+import type { AppPostSummary } from "../types/ui";
 import { filterPosts, type FeedFilters } from "../utils/filters";
 
 const PAGE_SIZE = 6;
@@ -62,7 +62,7 @@ export function useFeed(filters: FeedFilters) {
         [posts, filtersKey]
     );
 
-    const items: PostSummary[] = active.slice(0, page * PAGE_SIZE);
+    const items: AppPostSummary[] = active.slice(0, page * PAGE_SIZE);
     const hasMore = items.length < active.length;
 
     const loadMore = useCallback(async () => {
